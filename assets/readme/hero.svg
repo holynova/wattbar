@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1200" height="320" viewBox="0 0 1200 320"
+     role="img" aria-labelledby="title desc">
+  <title id="title">WattBar — Tiny macOS Charging Wattage Menu Bar Utility</title>
+  <desc id="desc">Project banner showing WattBar branding alongside a stylized macOS menu bar displaying 63.4W live charging wattage and a USB-C insertion HUD toast.</desc>
+
+  <rect width="1200" height="320" rx="24" fill="#0c0e12"/>
+  <rect x="1" y="1" width="1198" height="318" rx="23" fill="none" stroke="#222733" stroke-width="2"/>
+
+  <!-- Left Title Block -->
+  <g id="title-block" transform="translate(56 48)">
+    <!-- Brand Icon + Tag -->
+    <rect x="0" y="0" width="44" height="44" rx="11" fill="#151922" stroke="#2b3242" stroke-width="1.5"/>
+    <path d="M24.5 9L13 24h8.5l-1.8 11.5L31 20h-8.5l2-11z" fill="#34d399"/>
+
+    <rect x="58" y="8" width="92" height="28" rx="14" fill="#112820" stroke="#1f5e47" stroke-width="1.5"/>
+    <text x="104" y="27" text-anchor="middle" fill="#34d399" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="600">v1.0.0</text>
+
+    <text x="0" y="114" fill="#f3f5f8" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, sans-serif" font-size="56" font-weight="700" letter-spacing="-1">WattBar</text>
+    <text x="0" y="156" fill="#98a1b2" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, sans-serif" font-size="22" font-weight="400">Tiny native macOS menu bar cable &amp; wattage monitor</text>
+    <text x="0" y="190" fill="#6f7889" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, sans-serif" font-size="20" font-weight="400">极简原生 macOS 菜单栏线缆检测与实时充电功率显示</text>
+
+    <!-- Spec Pills -->
+    <g transform="translate(0 210)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="600">
+      <rect x="0" y="0" width="112" height="34" rx="8" fill="#151922" stroke="#262c3a"/>
+      <text x="56" y="23" text-anchor="middle" fill="#e5e9f0">324 KB</text>
+
+      <rect x="126" y="0" width="150" height="34" rx="8" fill="#151922" stroke="#262c3a"/>
+      <text x="201" y="23" text-anchor="middle" fill="#e5e9f0">Swift / IOKit</text>
+
+      <rect x="290" y="0" width="134" height="34" rx="8" fill="#151922" stroke="#262c3a"/>
+      <text x="357" y="23" text-anchor="middle" fill="#e5e9f0">macOS 13+</text>
+    </g>
+  </g>
+
+  <!-- Right Proof Module: macOS Menu Bar + HUD Toast -->
+  <g id="project-proof" transform="translate(656 44)">
+    <rect x="0" y="0" width="488" height="232" rx="18" fill="#131720" stroke="#272e3e" stroke-width="1.5"/>
+
+    <!-- Simulated macOS Menu Bar -->
+    <rect x="1" y="1" width="486" height="46" rx="17" fill="#1c212c"/>
+    <rect x="1" y="24" width="486" height="23" fill="#1c212c"/>
+    <line x1="1" y1="47" x2="487" y2="47" stroke="#2d3445" stroke-width="1"/>
+
+    <!-- WattBar Active Pill in Menu Bar -->
+    <rect x="256" y="9" width="112" height="30" rx="7" fill="#163c30" stroke="#2b7a5e" stroke-width="1.2"/>
+    <path d="M274 14l-7.5 10.5h5.2l-1 7.5 7.8-10.5h-5.3l.8-7.5z" fill="#34d399"/>
+    <text x="288" y="30" fill="#ecfdf5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="20" font-weight="700">63.4W</text>
+    <text x="386" y="30" fill="#98a1b2" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="500">16:50</text>
+
+    <!-- HUD Toast Pill -->
+    <rect x="92" y="64" width="368" height="48" rx="12" fill="#1a1f2a" stroke="#30384b" stroke-width="1.5"/>
+    <circle cx="118" cy="88" r="6" fill="#34d399"/>
+    <text x="136" y="95" fill="#f3f5f8" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, sans-serif" font-size="20" font-weight="600">USB-C 1 已接入 · 充电 63.4W</text>
+
+    <!-- Telemetry Summary Strip -->
+    <g transform="translate(24 132)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">
+      <rect x="0" y="0" width="140" height="76" rx="10" fill="#0f1219" stroke="#232938"/>
+      <text x="16" y="34" fill="#34d399" font-size="22" font-weight="700">63.4W</text>
+      <text x="16" y="60" fill="#8b95a7" font-size="16">SystemIn</text>
+
+      <rect x="150" y="0" width="140" height="76" rx="10" fill="#0f1219" stroke="#232938"/>
+      <text x="166" y="34" fill="#f3f5f8" font-size="22" font-weight="700">49.8W</text>
+      <text x="166" y="60" fill="#8b95a7" font-size="16">BatteryNet</text>
+
+      <rect x="300" y="0" width="140" height="76" rx="10" fill="#0f1219" stroke="#232938"/>
+      <text x="316" y="34" fill="#60a5fa" font-size="22" font-weight="700">65W PD</text>
+      <text x="316" y="60" fill="#8b95a7" font-size="16">Negotiated</text>
+    </g>
+  </g>
+</svg>
