@@ -4,10 +4,10 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>WattBar · 极简 macOS 充电功率状态栏小工具</title>
-  <meta name="description" content="仅 324 KB 的原生 macOS 菜单栏工具：基于 IOKit 监听线缆插入，充电时实时显示充电功率与插拔轻提示。" />
+  <meta name="description" content="原生 macOS 菜单栏工具：基于 IOKit 监听线缆插入，充电时实时显示充电功率与屏幕右侧轻提示，支持中英双语。" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <meta property="og:title" content="WattBar · 极简 macOS 充电功率状态栏小工具" />
-  <meta property="og:description" content="324 KB 通用二进制原生 macOS 菜单栏工具，检测线缆接入并实时显示充电功率。" />
+  <meta property="og:description" content="纯 Swift / AppKit / IOKit 原生 macOS 菜单栏工具，检测线缆接入并实时显示充电功率。" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://tools.xiaosang.cc/wattbar/" />
   <script defer src="https://cloud.umami.is/script.js" data-website-id="e01c9f78-4607-4e60-b01c-77c8190b12b4"></script>
@@ -23,7 +23,6 @@
       --accent: #34d399;
       --accent-soft: rgba(52, 211, 153, 0.14);
       --blue: #60a5fa;
-      --amber: #fbbf24;
       --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
     }
@@ -57,6 +56,7 @@
       justify-content: space-between;
       gap: 12px;
       padding: 6px 0 28px;
+      flex-wrap: wrap;
     }
 
     .brand {
@@ -69,8 +69,8 @@
     }
 
     .brand img {
-      width: 26px;
-      height: 26px;
+      width: 28px;
+      height: 28px;
       border-radius: 7px;
     }
 
@@ -87,7 +87,7 @@
     .nav-links {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       font-size: 13px;
       color: var(--muted);
     }
@@ -100,6 +100,10 @@
       border-radius: 8px;
       border: 1px solid var(--border);
       background: rgba(255, 255, 255, 0.03);
+      color: var(--muted);
+      font-family: var(--sans);
+      font-size: 13px;
+      cursor: pointer;
       transition: border-color 0.15s, color 0.15s, background 0.15s;
     }
 
@@ -214,7 +218,7 @@
 
     .sim-stage {
       position: relative;
-      min-height: 396px;
+      min-height: 410px;
       background:
         radial-gradient(circle at 22% 82%, rgba(56, 189, 248, 0.22), transparent 48%),
         radial-gradient(circle at 82% 28%, rgba(52, 211, 153, 0.22), transparent 52%),
@@ -271,23 +275,18 @@
 
     .wattbar-item:hover { background: rgba(255, 255, 255, 0.22); }
     .wattbar-item.charging { background: rgba(52, 211, 153, 0.24); color: #ecfdf5; }
+    .wattbar-item svg { width: 13px; height: 13px; flex-shrink: 0; }
 
-    .wattbar-item svg {
-      width: 13px;
-      height: 13px;
-      flex-shrink: 0;
-    }
-
-    /* HUD Toast */
+    /* Right-edge HUD Toast */
     .hud-toast {
       position: absolute;
       top: 40px;
-      right: 18px;
+      right: 14px;
       display: inline-flex;
       align-items: center;
       gap: 7px;
       padding: 6px 12px;
-      border-radius: 9px;
+      border-radius: 10px;
       background: rgba(26, 29, 36, 0.94);
       border: 1px solid rgba(255, 255, 255, 0.16);
       box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
@@ -295,15 +294,15 @@
       font-weight: 500;
       font-variant-numeric: tabular-nums;
       opacity: 0;
-      transform: translateY(-6px);
+      transform: translateX(14px);
       transition: opacity 0.18s ease, transform 0.18s ease;
       pointer-events: none;
-      max-width: calc(100% - 36px);
+      max-width: calc(100% - 28px);
     }
 
     .hud-toast.visible {
       opacity: 1;
-      transform: translateY(0);
+      transform: translateX(0);
     }
 
     .hud-dot {
@@ -318,8 +317,8 @@
 
     /* Dropdown Menu */
     .mac-menu {
-      width: 268px;
-      margin: 52px 18px 0 auto;
+      width: 274px;
+      margin: 52px 14px 0 auto;
       background: rgba(28, 31, 38, 0.96);
       border: 1px solid rgba(255, 255, 255, 0.15);
       border-radius: 11px;
@@ -354,6 +353,7 @@
       padding: 5px 10px;
       border-radius: 6px;
       font-size: 12px;
+      font-family: var(--sans);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -431,7 +431,6 @@
       color: var(--muted);
     }
 
-    /* Install / Build section */
     .install-grid {
       display: grid;
       grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
@@ -460,6 +459,100 @@
 
     .limits li { margin-bottom: 6px; }
 
+    /* About Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 7, 11, 0.72);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .about-modal {
+      width: 100%;
+      max-width: 360px;
+      background: #171b24;
+      border: 1px solid var(--border-strong);
+      border-radius: 18px;
+      padding: 26px 24px 20px;
+      text-align: center;
+      box-shadow: 0 28px 64px rgba(0, 0, 0, 0.6);
+      position: relative;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 15px;
+    }
+
+    .modal-close:hover { color: var(--text); background: rgba(255, 255, 255, 0.1); }
+
+    .about-icon {
+      width: 72px;
+      height: 72px;
+      margin: 0 auto 12px;
+      display: block;
+    }
+
+    .about-modal h3 {
+      margin: 0;
+      font-size: 20px;
+      letter-spacing: -0.02em;
+    }
+
+    .about-ver {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--accent);
+      margin: 4px 0 12px;
+    }
+
+    .about-desc {
+      font-size: 13px;
+      color: var(--text);
+      margin: 0 0 6px;
+    }
+
+    .about-meta {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin: 0 0 18px;
+    }
+
+    .about-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .about-sub-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .about-foot {
+      margin-top: 16px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
     footer {
       border-top: 1px solid var(--border);
       padding-top: 18px;
@@ -477,7 +570,7 @@
     @media (max-width: 820px) {
       .hero, .grid-3, .install-grid { grid-template-columns: 1fr; }
       .mac-menu { margin: 12px auto 0; }
-      .hud-toast { position: static; margin: 10px 12px 0; display: flex; width: fit-content; }
+      .hud-toast { position: static; margin: 10px 12px 0 auto; display: flex; width: fit-content; }
     }
   </style>
 </head>
@@ -487,62 +580,64 @@
       <div class="brand">
         <img src="./favicon.svg" alt="WattBar icon" />
         <span>WattBar</span>
-        <span class="ver-pill">v1.0.0</span>
+        <span class="ver-pill">v1.1.0</span>
       </div>
       <nav class="nav-links">
+        <button type="button" id="lang-toggle" class="nav-link">EN / 中文</button>
+        <button type="button" id="open-about-nav" class="nav-link" data-i18n="navAbout">关于</button>
         <a class="nav-link" href="https://github.com/holynova/wattbar" target="_blank" rel="noopener">
           <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
           GitHub
         </a>
-        <a class="nav-link" href="https://xiaosang.cc/" target="_blank" rel="noopener">作品集</a>
+        <a class="nav-link" href="https://xiaosang.cc/" target="_blank" rel="noopener" data-i18n="navPortfolio">作品集</a>
       </nav>
     </header>
 
     <section class="hero">
       <div class="hero-copy">
-        <h1>插上线缆，<br />菜单栏立刻显示 <span class="accent-word">63.4W</span></h1>
-        <p>
-          WattBar 是一个极小、零依赖的原生 macOS 菜单栏工具。通过 IOKit 监听内建 USB-C / MagSafe 接口与电源遥测：平时静默驻留一个极简图标，检测到线缆插入并开始充电时，即刻显示实时充电功率与插拔轻提示。
+        <h1 id="hero-title">插上线缆，<br />菜单栏立刻显示 <span class="accent-word">63.4W</span></h1>
+        <p data-i18n="heroDesc">
+          WattBar 是一个极小、零依赖的原生 macOS 菜单栏工具。通过 IOKit 监听内建 USB-C / MagSafe 接口与电源遥测：平时静默驻留极简图标，检测到线缆插入并开始充电时，即刻显示实时充电功率并在屏幕右侧弹出轻提示。
         </p>
         <div class="cta-row">
-          <a class="btn btn-primary" href="https://github.com/holynova/wattbar/releases/latest/download/WattBar-1.0.0-macos-universal.zip">
-            下载 macOS 通用版 (324 KB)
+          <a class="btn btn-primary" href="https://github.com/holynova/wattbar/releases/latest" data-i18n="ctaDownload">
+            下载 macOS 通用版 (v1.1.0)
           </a>
-          <a class="btn btn-secondary" href="https://github.com/holynova/wattbar" target="_blank" rel="noopener">
+          <a class="btn btn-secondary" href="https://github.com/holynova/wattbar" target="_blank" rel="noopener" data-i18n="ctaSource">
             查看源码
           </a>
         </div>
         <div class="specs-strip">
           <div class="spec-item">
-            <div class="spec-val">324 KB</div>
-            <div class="spec-lbl">通用二进制体积</div>
+            <div class="spec-val">Swift</div>
+            <div class="spec-lbl" data-i18n="spec1">原生零依赖通用版</div>
           </div>
           <div class="spec-item">
             <div class="spec-val">0% CPU</div>
-            <div class="spec-lbl">待机事件驱动零轮询</div>
+            <div class="spec-lbl" data-i18n="spec2">待机事件驱动零轮询</div>
           </div>
           <div class="spec-item">
-            <div class="spec-val">macOS 13+</div>
-            <div class="spec-lbl">Apple Silicon &amp; Intel</div>
+            <div class="spec-val">中 / EN</div>
+            <div class="spec-lbl" data-i18n="spec3">多语言 &amp; macOS 13+</div>
           </div>
         </div>
       </div>
 
-      <div class="sim-card" aria-label="WattBar 交互模拟器">
+      <div class="sim-card" aria-label="WattBar interactive simulator">
         <div class="sim-stage">
           <div class="mac-menubar">
             <div class="mac-left">
               <span></span>
               <span>Finder</span>
-              <span style="opacity:.6">文件</span>
-              <span style="opacity:.6">编辑</span>
+              <span style="opacity:.6" data-i18n="menuFile">文件</span>
+              <span style="opacity:.6" data-i18n="menuEdit">编辑</span>
             </div>
             <div class="mac-right">
-              <button type="button" id="wb-btn" class="wattbar-item charging" title="点击切换详情菜单">
+              <button type="button" id="wb-btn" class="wattbar-item charging" title="WattBar">
                 <span id="wb-icon"></span>
                 <span id="wb-watts">63.4W</span>
               </button>
-              <span style="opacity:.78;font-size:11.5px;">周二 16:50</span>
+              <span id="mac-clock" style="opacity:.78;font-size:11.5px;">周三 11:20</span>
             </div>
           </div>
 
@@ -558,31 +653,36 @@
             <div id="m-battnet" class="menu-info">电池充入：49.8W</div>
             <div id="m-rated" class="menu-info">协商上限：65.0W (20V / 3.25A)</div>
             <div id="m-ports" class="menu-info">已接接口：USB-C 1</div>
-            <div id="m-event" class="menu-info">最近插拔：16:50:12 USB-C 1 已插入</div>
+            <div id="m-event" class="menu-info">最近插拔：11:20:12 USB-C 1 已插入</div>
             <div class="menu-sep"></div>
             <button type="button" class="menu-btn" data-metric="systemInput">
-              <span><span class="check" data-check="systemInput">✓</span> 实时输入功率（整机）</span>
+              <span><span class="check" data-check="systemInput">✓</span> <span data-i18n="metricSys">实时输入功率（整机）</span></span>
             </button>
             <button type="button" class="menu-btn" data-metric="batteryNet">
-              <span><span class="check" data-check="batteryNet"></span> 电池净充入功率</span>
+              <span><span class="check" data-check="batteryNet"></span> <span data-i18n="metricBatt">电池净充入功率</span></span>
             </button>
             <button type="button" class="menu-btn" data-metric="adapterRated">
-              <span><span class="check" data-check="adapterRated"></span> 适配器协商功率</span>
+              <span><span class="check" data-check="adapterRated"></span> <span data-i18n="metricRated">适配器协商功率</span></span>
+            </button>
+            <div class="menu-sep"></div>
+            <button type="button" id="open-about-menu" class="menu-btn">
+              <span data-i18n="menuAbout">关于 WattBar</span>
+              <span style="opacity:.45">↗</span>
             </button>
           </div>
         </div>
 
         <div class="sim-controls">
           <div class="sim-label">
-            <span>在线模拟插拔场景（无需安装即可体验菜单栏交互）</span>
+            <span data-i18n="simHint">在线模拟插拔场景（提示框固定显示在屏幕右侧）</span>
             <span style="font-family:var(--mono)">IOKit · IOPort</span>
           </div>
-          <div class="pill-group" role="group" aria-label="场景切换">
-            <button type="button" class="pill-btn active" data-scene="pd65">插入 65W USB-C</button>
-            <button type="button" class="pill-btn" data-scene="magsafe140">插入 140W MagSafe</button>
-            <button type="button" class="pill-btn" data-scene="full">已充满</button>
-            <button type="button" class="pill-btn" data-scene="data">接入非充电数据线</button>
-            <button type="button" class="pill-btn" data-scene="unplug">拔出线缆</button>
+          <div class="pill-group" role="group">
+            <button type="button" class="pill-btn active" data-scene="pd65" data-i18n="scPd65">插入 65W USB-C</button>
+            <button type="button" class="pill-btn" data-scene="magsafe140" data-i18n="scMag140">插入 140W MagSafe</button>
+            <button type="button" class="pill-btn" data-scene="full" data-i18n="scFull">已充满</button>
+            <button type="button" class="pill-btn" data-scene="data" data-i18n="scData">接入非充电数据线</button>
+            <button type="button" class="pill-btn" data-scene="unplug" data-i18n="scUnplug">拔出线缆</button>
           </div>
         </div>
       </div>
@@ -590,38 +690,38 @@
 
     <section class="grid-3">
       <article class="card">
-        <h2>事件驱动 · 极低开销</h2>
-        <p>直接通过 <code>IOServiceAddInterestNotification</code> 订阅内建 <code>IOPort</code> 与 <code>AppleSmartBattery</code>，未充电时零轮询，充电时按 2 秒平滑刷新。</p>
+        <h2 data-i18n="f1Title">事件驱动 · 极低开销</h2>
+        <p data-i18n="f1Desc">直接通过 <code>IOServiceAddInterestNotification</code> 订阅内建 <code>IOPort</code> 与 <code>AppleSmartBattery</code>，未充电时零轮询，充电时按 2 秒平滑刷新。</p>
       </article>
       <article class="card">
-        <h2>PD 握手防抖提示</h2>
-        <p>插入 USB-C 充电线后自动等待约 1.4 秒让 PD 功率协商稳定再弹出轻提示浮窗，避免刚插上瞬间闪烁“未充电”。</p>
+        <h2 data-i18n="f2Title">右侧防抖轻提示</h2>
+        <p data-i18n="f2Desc">插入 USB-C 充电线后自动等待约 1.4 秒让 PD 协商稳定，在屏幕右上角平滑滑入轻提示浮窗，不遮挡菜单栏中间区域。</p>
       </article>
       <article class="card">
-        <h2>三种功率口径自由切</h2>
-        <p>同时读取整机实时输入（<code>SystemPowerIn</code>）、电池净充入（<code>BatteryPower</code> / <code>V×A</code>）与适配器协商上限（<code>AdapterDetails.Watts</code>）。</p>
+        <h2 data-i18n="f3Title">多语言与三种功率口径</h2>
+        <p data-i18n="f3Desc">内置中英双语（跟随系统或手动切换），同时读取整机输入、电池净充入与适配器 PD 协商上限，并配备原生 About 页面直达 GitHub。</p>
       </article>
     </section>
 
     <section class="install-grid">
       <div class="card">
-        <h2>安装或本地源码编译</h2>
-        <p>下载解压后将 <code>WattBar.app</code> 拖入「应用程序」即可运行（未公证的开源小工具首次打开右键 → 打开，或执行 <code>xattr -cr /Applications/WattBar.app</code>）。也可直接 1 秒本地编译：</p>
+        <h2 data-i18n="installTitle">安装或本地源码编译</h2>
+        <p data-i18n="installDesc">下载解压后将 <code>WattBar.app</code> 拖入「应用程序」即可运行（未公证开源软件首次打开右键 → 打开，或执行 <code>xattr -cr /Applications/WattBar.app</code>）。也可直接本地编译：</p>
         <pre><code>git clone https://github.com/holynova/wattbar.git
 cd wattbar && ./build.sh
 open build/WattBar.app</code></pre>
       </div>
       <div class="card">
-        <h2>已知硬件边界</h2>
+        <h2 data-i18n="limitsTitle">已知硬件边界</h2>
         <ul class="limits">
-          <li>另一端悬空的“空线”无电信号，macOS 无法检测；接入电源、扩展坞或外设即可触发。</li>
-          <li>无内置电池的台式 Mac（如 Mac mini）菜单中内置「模拟线缆插入充电（预览）」模式。</li>
+          <li data-i18n="limit1">另一端悬空的“空线”无电信号，macOS 无法检测；接入电源、扩展坞或外设即可触发。</li>
+          <li data-i18n="limit2">无内置电池的台式 Mac（如 Mac mini）菜单中内置「模拟线缆插入充电（预览）」模式。</li>
         </ul>
       </div>
     </section>
 
     <footer>
-      <span>WattBar v1.0.0 · MIT License · 纯 Swift / AppKit / IOKit</span>
+      <span>WattBar v1.1.0 · MIT License · Swift / AppKit / IOKit</span>
       <span>
         <a href="https://github.com/holynova/wattbar" target="_blank" rel="noopener">GitHub Repository</a>
         ·
@@ -632,6 +732,26 @@ open build/WattBar.app</code></pre>
     </footer>
   </div>
 
+  <!-- About Modal -->
+  <div id="about-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="about-title">
+    <div class="about-modal">
+      <button type="button" id="close-about" class="modal-close" aria-label="Close">×</button>
+      <img class="about-icon" src="./favicon.svg" alt="WattBar App Icon" />
+      <h3 id="about-title">WattBar</h3>
+      <div class="about-ver">v1.1.0 (2)</div>
+      <p class="about-desc" data-i18n="aboutSubtitle">极简原生 macOS 菜单栏线缆检测与充电功率显示工具</p>
+      <p class="about-meta" data-i18n="aboutMeta">纯 Swift + AppKit + IOKit · 零依赖 · MIT 开源协议</p>
+      <div class="about-actions">
+        <a class="btn btn-primary" href="https://github.com/holynova/wattbar" target="_blank" rel="noopener" data-i18n="aboutGitHub">访问 GitHub 仓库</a>
+        <div class="about-sub-row">
+          <a class="btn btn-secondary" href="https://github.com/holynova/wattbar/releases" target="_blank" rel="noopener" data-i18n="aboutReleases">Releases</a>
+          <a class="btn btn-secondary" href="https://xiaosang.cc/" target="_blank" rel="noopener" data-i18n="navPortfolio">作品集</a>
+        </div>
+      </div>
+      <div class="about-foot">© 2026 holynova · github.com/holynova/wattbar</div>
+    </div>
+  </div>
+
   <script>
     const ICONS = {
       bolt: '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M9.5 1L3 9h4.4l-.9 6L13 7H8.6l.9-6z"/></svg>',
@@ -639,44 +759,140 @@ open build/WattBar.app</code></pre>
       cable: '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M6 2h4v3h1v4a2 2 0 01-2 2h-.25v3.5h-1.5V11H7a2 2 0 01-2-2V5h1V2zm1.25 1.25V5h1.5V3.25h-1.5z"/></svg>'
     };
 
+    const COPY = {
+      zh: {
+        title: 'WattBar · 极简 macOS 充电功率状态栏小工具',
+        heroHtml: '插上线缆，<br />菜单栏立刻显示 <span class="accent-word">63.4W</span>',
+        navAbout: '关于',
+        navPortfolio: '作品集',
+        heroDesc: 'WattBar 是一个极小、零依赖的原生 macOS 菜单栏工具。通过 IOKit 监听内建 USB-C / MagSafe 接口与电源遥测：平时静默驻留极简图标，检测到线缆插入并开始充电时，即刻显示实时充电功率并在屏幕右侧弹出轻提示。',
+        ctaDownload: '下载 macOS 通用版 (v1.1.0)',
+        ctaSource: '查看源码',
+        spec1: '原生零依赖通用版',
+        spec2: '待机事件驱动零轮询',
+        spec3: '多语言 & macOS 13+',
+        menuFile: '文件',
+        menuEdit: '编辑',
+        clock: '周三 11:20',
+        metricSys: '实时输入功率（整机）',
+        metricBatt: '电池净充入功率',
+        metricRated: '适配器协商功率',
+        menuAbout: '关于 WattBar',
+        simHint: '在线模拟插拔场景（提示框固定显示在屏幕右侧）',
+        scPd65: '插入 65W USB-C',
+        scMag140: '插入 140W MagSafe',
+        scFull: '已充满',
+        scData: '接入非充电数据线',
+        scUnplug: '拔出线缆',
+        f1Title: '事件驱动 · 极低开销',
+        f1Desc: '直接通过 <code>IOServiceAddInterestNotification</code> 订阅内建 <code>IOPort</code> 与 <code>AppleSmartBattery</code>，未充电时零轮询，充电时按 2 秒平滑刷新。',
+        f2Title: '右侧防抖轻提示',
+        f2Desc: '插入 USB-C 充电线后自动等待约 1.4 秒让 PD 协商稳定，在屏幕右上角平滑滑入轻提示浮窗，不遮挡菜单栏中间区域。',
+        f3Title: '多语言与三种功率口径',
+        f3Desc: '内置中英双语（跟随系统或手动切换），同时读取整机输入、电池净充入与适配器 PD 协商上限，并配备原生 About 页面直达 GitHub。',
+        installTitle: '安装或本地源码编译',
+        installDesc: '下载解压后将 <code>WattBar.app</code> 拖入「应用程序」即可运行（未公证开源软件首次打开右键 → 打开，或执行 <code>xattr -cr /Applications/WattBar.app</code>）。也可直接本地编译：',
+        limitsTitle: '已知硬件边界',
+        limit1: '另一端悬空的“空线”无电信号，macOS 无法检测；接入电源、扩展坞或外设即可触发。',
+        limit2: '无内置电池的台式 Mac（如 Mac mini）菜单中内置「模拟线缆插入充电（预览）」模式。',
+        aboutSubtitle: '极简原生 macOS 菜单栏线缆检测与充电功率显示工具',
+        aboutMeta: '纯 Swift + AppKit + IOKit · 零依赖 · MIT 开源协议',
+        aboutGitHub: '访问 GitHub 仓库',
+        aboutReleases: '查看 Releases',
+        langBtn: 'English'
+      },
+      en: {
+        title: 'WattBar · Tiny Native macOS Charging Wattage Menu Bar Utility',
+        heroHtml: 'Plug in a cable.<br />See <span class="accent-word">63.4W</span> live in your menu bar.',
+        navAbout: 'About',
+        navPortfolio: 'Portfolio',
+        heroDesc: 'WattBar is an ultra-tiny, zero-dependency native macOS menu bar app powered by Swift and IOKit. It sits quietly when idle, detects built-in USB-C / MagSafe cable insertions, shows live charging wattage, and slides in a clean top-right HUD toast.',
+        ctaDownload: 'Download macOS Universal (v1.1.0)',
+        ctaSource: 'View Source',
+        spec1: 'Zero-dep universal app',
+        spec2: 'Event-driven, 0% idle poll',
+        spec3: 'Bilingual & macOS 13+',
+        menuFile: 'File',
+        menuEdit: 'Edit',
+        clock: 'Wed 11:20',
+        metricSys: 'System Input Power',
+        metricBatt: 'Battery Net Charge',
+        metricRated: 'Adapter Rated Power',
+        menuAbout: 'About WattBar',
+        simHint: 'Interactive cable simulation (HUD toast anchored top-right)',
+        scPd65: 'Plug 65W USB-C',
+        scMag140: 'Plug 140W MagSafe',
+        scFull: 'Fully Charged',
+        scData: 'Data Cable Only',
+        scUnplug: 'Unplug Cable',
+        f1Title: 'Event-Driven & Tiny',
+        f1Desc: 'Subscribes directly to built-in <code>IOPort</code> and <code>AppleSmartBattery</code> via <code>IOServiceAddInterestNotification</code> with zero polling when unplugged.',
+        f2Title: 'Top-Right PD-Debounced Toast',
+        f2Desc: 'Waits ~1.4s for USB-C PD negotiation to settle, then slides in a sleek HUD pill at the top-right edge of the screen without cluttering your menu bar.',
+        f3Title: 'Bilingual & Three Power Metrics',
+        f3Desc: 'Switch between Chinese, English, or System Default, inspect System Input / Battery Net / PD Rated power, and open the native About dialog straight to GitHub.',
+        installTitle: 'Install or Build Locally',
+        installDesc: 'Unzip and drag <code>WattBar.app</code> into <code>/Applications</code> (for unsigned open-source builds, right-click → Open or run <code>xattr -cr /Applications/WattBar.app</code>). Or build in 1 second:',
+        limitsTitle: 'Hardware Notes',
+        limit1: 'macOS cannot sense an unterminated empty cable; attaching a charger, hub, or peripheral triggers detection.',
+        limit2: 'Includes a built-in Simulated Charging Preview for battery-less desktop Macs (Mac mini / Mac Studio).',
+        aboutSubtitle: 'Tiny native macOS menu bar cable & charging wattage monitor',
+        aboutMeta: 'Pure Swift + AppKit + IOKit · Zero Dependencies · MIT License',
+        aboutGitHub: 'Open GitHub Repository',
+        aboutReleases: 'Releases',
+        langBtn: '中文'
+      }
+    };
+
     const SCENES = {
       pd65: {
         charging: true, full: false, pct: 68,
         systemInput: 63.4, sysDetail: '20.0V × 3.17A',
         batteryNet: 49.8, adapterRated: 65.0, ratedDetail: '20V / 3.25A',
-        ports: 'USB-C 1', event: 'USB-C 1 已插入',
-        toast: (w) => `USB-C 1 已接入 · 充电 ${w}`, toastCharging: true
+        ports: { zh: 'USB-C 1', en: 'USB-C 1' },
+        event: { zh: 'USB-C 1 已插入', en: 'USB-C 1 plugged in' },
+        toast: (w, l) => l === 'zh' ? `USB-C 1 已接入 · 充电 ${w}` : `USB-C 1 Connected · Charging ${w}`,
+        toastCharging: true
       },
       magsafe140: {
         charging: true, full: false, pct: 41,
         systemInput: 136.0, sysDetail: '28.0V × 4.86A',
         batteryNet: 112.0, adapterRated: 140.0, ratedDetail: '28V / 5.00A',
-        ports: 'MagSafe 3', event: 'MagSafe 3 已插入',
-        toast: (w) => `MagSafe 3 已接入 · 充电 ${w}`, toastCharging: true
+        ports: { zh: 'MagSafe 3', en: 'MagSafe 3' },
+        event: { zh: 'MagSafe 3 已插入', en: 'MagSafe 3 plugged in' },
+        toast: (w, l) => l === 'zh' ? `MagSafe 3 已接入 · 充电 ${w}` : `MagSafe 3 Connected · Charging ${w}`,
+        toastCharging: true
       },
       full: {
         charging: false, full: true, pct: 100,
         systemInput: 14.2, sysDetail: '20.0V × 0.71A',
         batteryNet: 0, adapterRated: 65.0, ratedDetail: '20V / 3.25A',
-        ports: 'USB-C 1', event: 'USB-C 1 已插入',
-        toast: () => 'USB-C 1 已接入 · 电池已充满', toastCharging: false
+        ports: { zh: 'USB-C 1', en: 'USB-C 1' },
+        event: { zh: 'USB-C 1 已插入', en: 'USB-C 1 plugged in' },
+        toast: (_, l) => l === 'zh' ? 'USB-C 1 已接入 · 电池已充满' : 'USB-C 1 Connected · Fully Charged',
+        toastCharging: false
       },
       data: {
         charging: false, full: false, pct: 74,
         systemInput: 0, sysDetail: '',
         batteryNet: -11.4, adapterRated: 0, ratedDetail: '',
-        ports: 'USB-C 2 (外接设备)', event: 'USB-C 2 已插入',
-        toast: () => 'USB-C 2 已接入 · 未充电', toastCharging: false
+        ports: { zh: 'USB-C 2 (外接设备)', en: 'USB-C 2 (Peripheral)' },
+        event: { zh: 'USB-C 2 已插入', en: 'USB-C 2 plugged in' },
+        toast: (_, l) => l === 'zh' ? 'USB-C 2 已接入 · 未充电' : 'USB-C 2 Connected · Not Charging',
+        toastCharging: false
       },
       unplug: {
         charging: false, full: false, pct: 74,
         systemInput: 0, sysDetail: '',
         batteryNet: -10.8, adapterRated: 0, ratedDetail: '',
-        ports: '无', event: 'USB-C 1 已拔出',
-        toast: null, toastCharging: false
+        ports: { zh: '无', en: 'None' },
+        event: { zh: 'USB-C 1 已拔出', en: 'USB-C 1 unplugged' },
+        toast: null,
+        toastCharging: false
       }
     };
 
+    let lang = localStorage.getItem('wattbar-lang') || ((navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en');
     let currentScene = 'pd65';
     let currentMetric = 'systemInput';
     let toastTimer = null;
@@ -685,14 +901,24 @@ open build/WattBar.app</code></pre>
       return w >= 100 ? `${Math.round(w)}W` : `${w.toFixed(1)}W`;
     }
 
-    function pickWatts(scene) {
-      if (!scene.charging) return null;
-      return fmtW(scene[currentMetric]);
+    function applyLanguage() {
+      const c = COPY[lang];
+      document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+      document.title = c.title;
+      document.getElementById('hero-title').innerHTML = c.heroHtml;
+      document.getElementById('mac-clock').textContent = c.clock;
+      document.getElementById('lang-toggle').textContent = c.langBtn;
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        const key = el.dataset.i18n;
+        if (c[key] !== undefined) el.innerHTML = c[key];
+      });
+      render(false);
     }
 
     function render(showToast) {
       const s = SCENES[currentScene];
-      const watts = pickWatts(s);
+      const watts = s.charging ? fmtW(s[currentMetric]) : null;
+      const isZh = lang === 'zh';
 
       const btn = document.getElementById('wb-btn');
       const iconEl = document.getElementById('wb-icon');
@@ -711,36 +937,57 @@ open build/WattBar.app</code></pre>
       }
 
       document.getElementById('m-header').textContent = s.charging
-        ? `正在充电 · ${watts}`
-        : (s.full ? '已接电源 · 电池已充满' : '使用电池供电 · 未在充电');
-      document.getElementById('m-battery').textContent = `电池电量：${s.pct}%`;
+        ? (isZh ? `正在充电 · ${watts}` : `Charging · ${watts}`)
+        : (s.full
+          ? (isZh ? '已接电源 · 电池已充满' : 'Power Connected · Fully Charged')
+          : (isZh ? '使用电池供电 · 未在充电' : 'On Battery · Unplugged'));
+      document.getElementById('m-battery').textContent = isZh ? `电池电量：${s.pct}%` : `Battery: ${s.pct}%`;
       document.getElementById('m-sysin').textContent = s.systemInput > 0
-        ? `整机输入：${fmtW(s.systemInput)} (${s.sysDetail})`
-        : '整机输入：0.0W';
+        ? (isZh ? `整机输入：${fmtW(s.systemInput)} (${s.sysDetail})` : `System Input: ${fmtW(s.systemInput)} (${s.sysDetail})`)
+        : (isZh ? '整机输入：0.0W' : 'System Input: 0.0W');
       document.getElementById('m-battnet').textContent = s.batteryNet >= 0
-        ? `电池充入：${fmtW(s.batteryNet)}`
-        : `电池放电：${fmtW(Math.abs(s.batteryNet))}`;
+        ? (isZh ? `电池充入：${fmtW(s.batteryNet)}` : `Battery Charge: ${fmtW(s.batteryNet)}`)
+        : (isZh ? `电池放电：${fmtW(Math.abs(s.batteryNet))}` : `Battery Discharge: ${fmtW(Math.abs(s.batteryNet))}`);
       document.getElementById('m-rated').textContent = s.adapterRated > 0
-        ? `协商上限：${fmtW(s.adapterRated)} (${s.ratedDetail})`
-        : '协商上限：未接充电器';
-      document.getElementById('m-ports').textContent = `已接接口：${s.ports}`;
-      document.getElementById('m-event').textContent = `最近插拔：16:50:12 ${s.event}`;
+        ? (isZh ? `协商上限：${fmtW(s.adapterRated)} (${s.ratedDetail})` : `Adapter Rated: ${fmtW(s.adapterRated)} (${s.ratedDetail})`)
+        : (isZh ? '协商上限：未接充电器' : 'Adapter Rated: None');
+      document.getElementById('m-ports').textContent = isZh ? `已接接口：${s.ports.zh}` : `Active Ports: ${s.ports.en}`;
+      document.getElementById('m-event').textContent = isZh ? `最近插拔：11:20:12 ${s.event.zh}` : `Last Event: 11:20:12 ${s.event.en}`;
 
       document.querySelectorAll('[data-check]').forEach((el) => {
         el.textContent = el.dataset.check === currentMetric ? '✓' : '';
       });
 
       const toastEl = document.getElementById('hud-toast');
-      if (showToast && s.toast) {
-        document.getElementById('hud-text').textContent = s.toast(watts);
+      if (s.toast && (showToast || toastEl.classList.contains('visible'))) {
+        document.getElementById('hud-text').textContent = s.toast(watts, lang);
         document.getElementById('hud-dot').classList.toggle('idle', !s.toastCharging);
-        toastEl.classList.add('visible');
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => toastEl.classList.remove('visible'), 3600);
+        if (showToast) {
+          toastEl.classList.remove('visible');
+          void toastEl.offsetWidth;
+          toastEl.classList.add('visible');
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => toastEl.classList.remove('visible'), 3600);
+        }
       } else if (showToast) {
         toastEl.classList.remove('visible');
       }
     }
+
+    document.getElementById('lang-toggle').addEventListener('click', () => {
+      lang = lang === 'zh' ? 'en' : 'zh';
+      localStorage.setItem('wattbar-lang', lang);
+      applyLanguage();
+    });
+
+    const backdrop = document.getElementById('about-backdrop');
+    const openAbout = () => backdrop.classList.add('open');
+    const closeAbout = () => backdrop.classList.remove('open');
+    document.getElementById('open-about-nav').addEventListener('click', openAbout);
+    document.getElementById('open-about-menu').addEventListener('click', openAbout);
+    document.getElementById('close-about').addEventListener('click', closeAbout);
+    backdrop.addEventListener('click', (e) => { if (e.target === backdrop) closeAbout(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAbout(); });
 
     document.querySelectorAll('[data-scene]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -757,7 +1004,7 @@ open build/WattBar.app</code></pre>
       });
     });
 
-    render(false);
+    applyLanguage();
   </script>
 </body>
 </html>

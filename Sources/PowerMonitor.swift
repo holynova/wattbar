@@ -9,9 +9,9 @@ enum PowerMetricMode: String, CaseIterable {
 
     var title: String {
         switch self {
-        case .systemInput: return "实时输入功率（整机）"
-        case .batteryNet: return "电池净充入功率"
-        case .adapterRated: return "适配器协商功率"
+        case .systemInput: return L10n.metricSystemInput
+        case .batteryNet: return L10n.metricBatteryNet
+        case .adapterRated: return L10n.metricAdapterRated
         }
     }
 }
@@ -90,7 +90,7 @@ struct PowerSnapshot: Equatable {
             adapterRatedWatts: 65.0,
             adapterVoltage: 20.0,
             adapterCurrent: 3.25,
-            adapterName: "USB-C PD 模拟电源",
+            adapterName: L10n.simulatedAdapterName,
             ports: [
                 PortState(id: "sim-usbc-1", displayName: "USB-C 1", portType: "USB-C", connected: true, plugEventCount: 1)
             ]
@@ -231,7 +231,7 @@ enum PowerParser {
                 if raw.localizedCaseInsensitiveContains("USB-C") { return "USB-C" }
                 if raw.localizedCaseInsensitiveContains("HDMI") { return "HDMI" }
             }
-            return "接口"
+            return L10n.genericPortName
         }()
 
         if let num = portNumber, num > 0 {
@@ -414,9 +414,9 @@ final class PowerMonitor {
                     isPowerCable: snapshot.externalConnected && !prev.externalConnected
                 )
             } else if !prev.externalConnected && snapshot.externalConnected {
-                event = CableEvent(timestamp: Date(), portName: "电源线", inserted: true, isPowerCable: true)
+                event = CableEvent(timestamp: Date(), portName: L10n.powerCableName, inserted: true, isPowerCable: true)
             } else if prev.externalConnected && !snapshot.externalConnected {
-                event = CableEvent(timestamp: Date(), portName: "电源线", inserted: false, isPowerCable: true)
+                event = CableEvent(timestamp: Date(), portName: L10n.powerCableName, inserted: false, isPowerCable: true)
             } else if let removedPort = portEvents.first(where: { !$0.inserted }) {
                 event = removedPort
             }

@@ -115,6 +115,19 @@ struct PowerMonitorTests {
         expect(PowerParser.formatWatts(138.2) == "138W", "Format >=100W rounded integer")
         expect(PowerParser.formatPortName(rawDescription: "Port-USB-C@2", portType: "USB-C", portNumber: 2) == "USB-C 2", "Port name formatting")
 
-        print("ALL TESTS PASSED (6/6)")
+        // 7. Localization switching (zh-Hans / en)
+        let savedLang = L10n.selectedLanguage
+        L10n.selectedLanguage = .zhHans
+        expect(L10n.isChinese, "zhHans should set isChinese = true")
+        expect(L10n.menuAbout == "关于 WattBar", "Chinese About label")
+        expect(L10n.toastConnectedCharging(port: "USB-C 1", watts: "63.4W") == "USB-C 1 已接入 · 充电 63.4W", "Chinese toast")
+
+        L10n.selectedLanguage = .en
+        expect(!L10n.isChinese, "en should set isChinese = false")
+        expect(L10n.menuAbout == "About WattBar", "English About label")
+        expect(L10n.toastConnectedCharging(port: "USB-C 1", watts: "63.4W") == "USB-C 1 Connected · Charging 63.4W", "English toast")
+        L10n.selectedLanguage = savedLang
+
+        print("ALL TESTS PASSED (7/7)")
     }
 }

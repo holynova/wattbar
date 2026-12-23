@@ -1,6 +1,12 @@
 import AppKit
 import ServiceManagement
 
+enum AppLinks {
+    static let githubRepo = URL(string: "https://github.com/holynova/wattbar")!
+    static let githubReleases = URL(string: "https://github.com/holynova/wattbar/releases")!
+    static let website = URL(string: "https://tools.xiaosang.cc/wattbar/")!
+}
+
 final class CableToastController {
     private var panel: NSPanel?
     private var dismissWorkItem: DispatchWorkItem?
@@ -18,13 +24,13 @@ final class CableToastController {
         effectView.blendingMode = .behindWindow
         effectView.state = .active
         effectView.wantsLayer = true
-        effectView.layer?.cornerRadius = 10
+        effectView.layer?.cornerRadius = 11
         effectView.layer?.masksToBounds = true
         effectView.layer?.borderWidth = 0.5
-        effectView.layer?.borderColor = NSColor.separatorColor.withAlphaComponent(0.35).cgColor
+        effectView.layer?.borderColor = NSColor.separatorColor.withAlphaComponent(0.38).cgColor
 
         let iconView = NSImageView()
-        let symConfig = NSImage.SymbolConfiguration(pointSize: 13, weight: .semibold)
+        let symConfig = NSImage.SymbolConfiguration(pointSize: 13.5, weight: .semibold)
         iconView.image = NSImage(systemSymbolName: symbolName, accessibilityDescription: nil)?
             .withSymbolConfiguration(symConfig)
         iconView.contentTintColor = accentColor
@@ -41,25 +47,28 @@ final class CableToastController {
         contentView.addSubview(effectView)
 
         NSLayoutConstraint.activate([
-            iconView.leadingAnchor.constraint(equalTo: effectView.leadingAnchor, constant: 12),
+            iconView.leadingAnchor.constraint(equalTo: effectView.leadingAnchor, constant: 13),
             iconView.centerYAnchor.constraint(equalTo: effectView.centerYAnchor),
-            label.leadingAnchor.constraint(equalTo: iconView.trailingAnchor, constant: 7),
+            label.leadingAnchor.constraint(equalTo: iconView.trailingAnchor, constant: 8),
             label.trailingAnchor.constraint(equalTo: effectView.trailingAnchor, constant: -14),
             label.centerYAnchor.constraint(equalTo: effectView.centerYAnchor)
         ])
 
         let textSize = (message as NSString).size(withAttributes: [.font: label.font!])
-        let width = max(170, ceil(textSize.width) + 52)
-        let height: CGFloat = 34
+        let width = max(180, min(400, ceil(textSize.width) + 54))
+        let height: CGFloat = 36
 
-        let origin = calculateOrigin(size: NSSize(width: width, height: height), anchorButton: anchorButton)
-        panel.setFrame(NSRect(origin: origin, size: NSSize(width: width, height: height)), display: true)
+        let finalOrigin = calculateRightEdgeOrigin(size: NSSize(width: width, height: height), anchorButton: anchorButton)
+        let startOrigin = NSPoint(x: finalOrigin.x + 14, y: finalOrigin.y)
+        panel.setFrame(NSRect(origin: startOrigin, size: NSSize(width: width, height: height)), display: true)
         panel.alphaValue = 0
         panel.orderFrontRegardless()
 
         NSAnimationContext.runAnimationGroup { ctx in
-            ctx.duration = 0.16
+            ctx.duration = 0.18
+            ctx.timingFunction = CAMediaTimingFunction(name: .easeOut)
             panel.animator().alphaValue = 1.0
+            panel.animator().setFrameOrigin(finalOrigin)
         }
 
         let work = DispatchWorkItem { [weak self] in
@@ -71,9 +80,12 @@ final class CableToastController {
 
     private func hide() {
         guard let panel else { return }
+        let exitOrigin = NSPoint(x: panel.frame.origin.x + 10, y: panel.frame.origin.y)
         NSAnimationContext.runAnimationGroup({ ctx in
-            ctx.duration = 0.25
+            ctx.duration = 0.22
+            ctx.timingFunction = CAMediaTimingFunction(name: .easeIn)
             panel.animator().alphaValue = 0.0
+            panel.animator().setFrameOrigin(exitOrigin)
         }, completionHandler: {
             panel.orderOut(nil)
         })
@@ -82,7 +94,7 @@ final class CableToastController {
     private func ensurePanel() -> NSPanel {
         if let panel { return panel }
         let p = NSPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 220, height: 34),
+            contentRect: NSRect(x: 0, y: 0, width: 220, height: 36),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
@@ -97,17 +109,161 @@ final class CableToastController {
         return p
     }
 
-    private func calculateOrigin(size: NSSize, anchorButton: NSStatusBarButton?) -> NSPoint {
-        if let button = anchorButton, let btnWindow = button.window {
-            let btnFrame = btnWindow.frame
-            let screenFrame = (btnWindow.screen ?? NSScreen.main)?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
-            var x = btnFrame.midX - size.width / 2
-            x = max(screenFrame.minX + 8, min(x, screenFrame.maxX - size.width - 8))
-            let y = btnFrame.minY - size.height - 6
-            return NSPoint(x: x, y: y)
+    /// Always anchor neatly to the top-right edge of the active screen (like macOS notification banners).
+    private func calculateRightEdgeOrigin(size: NSSize, anchorButton: NSStatusBarButton?) -> NSPoint {
+        let screen = anchorButton?.window?.screen ?? NSScreen.main ?? NSScreen.screens.first
+        let visibleFrame = screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        let x = visibleFrame.maxX - size.width - 14
+        let y = visibleFrame.maxY - size.height - 10
+        return NSPoint(x: x, y: y)
+    }
+}
+
+final class AboutWindowController: NSWindowController {
+    private let width: CGFloat = 356
+    private let height: CGFloat = 306
+
+    init() {
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: width, height: height),
+            styleMask: [.titled, .closable],
+            backing: .buffered,
+            defer: false
+        )
+        window.isReleasedWhenClosed = false
+        window.titlebarAppearsTransparent = true
+        window.isMovableByWindowBackground = true
+        window.standardWindowButton(.miniaturizeButton)?.isHidden = true
+        window.standardWindowButton(.zoomButton)?.isHidden = true
+        super.init(window: window)
+        rebuildContent()
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    func showCentered() {
+        rebuildContent()
+        window?.center()
+        NSApp.activate(ignoringOtherApps: true)
+        window?.makeKeyAndOrderFront(nil)
+    }
+
+    func refreshIfVisible() {
+        guard window?.isVisible == true else { return }
+        rebuildContent()
+    }
+
+    private func rebuildContent() {
+        guard let window else { return }
+        window.title = L10n.aboutWindowTitle
+
+        let root = NSView(frame: NSRect(x: 0, y: 0, width: width, height: height))
+
+        let iconView = NSImageView()
+        iconView.image = NSApp.applicationIconImage
+        iconView.imageScaling = .scaleProportionallyUpOrDown
+        iconView.translatesAutoresizingMaskIntoConstraints = false
+
+        let nameLabel = NSTextField(labelWithString: "WattBar")
+        nameLabel.font = NSFont.systemFont(ofSize: 20, weight: .bold)
+        nameLabel.alignment = .center
+        nameLabel.translatesAutoresizingMaskIntoConstraints = false
+
+        let shortVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.1.0"
+        let buildNumber = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "2"
+        let versionLabel = NSTextField(labelWithString: "v\(shortVersion) (\(buildNumber))")
+        versionLabel.font = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)
+        versionLabel.textColor = .secondaryLabelColor
+        versionLabel.alignment = .center
+        versionLabel.translatesAutoresizingMaskIntoConstraints = false
+
+        let subtitleLabel = NSTextField(wrappingLabelWithString: L10n.aboutSubtitle)
+        subtitleLabel.font = NSFont.systemFont(ofSize: 12.5, weight: .regular)
+        subtitleLabel.textColor = .labelColor
+        subtitleLabel.alignment = .center
+        subtitleLabel.translatesAutoresizingMaskIntoConstraints = false
+
+        let metaLabel = NSTextField(labelWithString: L10n.aboutMeta)
+        metaLabel.font = NSFont.systemFont(ofSize: 11, weight: .regular)
+        metaLabel.textColor = .secondaryLabelColor
+        metaLabel.alignment = .center
+        metaLabel.translatesAutoresizingMaskIntoConstraints = false
+
+        let githubButton = NSButton(title: L10n.aboutOpenGitHub, target: self, action: #selector(openGitHub))
+        githubButton.bezelStyle = .rounded
+        githubButton.keyEquivalent = "\r"
+        githubButton.translatesAutoresizingMaskIntoConstraints = false
+
+        let releasesButton = NSButton(title: L10n.aboutReleases, target: self, action: #selector(openReleases))
+        releasesButton.bezelStyle = .rounded
+        releasesButton.translatesAutoresizingMaskIntoConstraints = false
+
+        let websiteButton = NSButton(title: L10n.aboutWebsite, target: self, action: #selector(openWebsite))
+        websiteButton.bezelStyle = .rounded
+        websiteButton.translatesAutoresizingMaskIntoConstraints = false
+
+        let secondaryRow = NSStackView(views: [releasesButton, websiteButton])
+        secondaryRow.orientation = .horizontal
+        secondaryRow.spacing = 10
+        secondaryRow.distribution = .fillEqually
+        secondaryRow.translatesAutoresizingMaskIntoConstraints = false
+
+        let footerLabel = NSTextField(labelWithString: L10n.aboutCopyright)
+        footerLabel.font = NSFont.monospacedSystemFont(ofSize: 10.5, weight: .regular)
+        footerLabel.textColor = .tertiaryLabelColor
+        footerLabel.alignment = .center
+        footerLabel.translatesAutoresizingMaskIntoConstraints = false
+
+        for sub in [iconView, nameLabel, versionLabel, subtitleLabel, metaLabel, githubButton, secondaryRow, footerLabel] {
+            root.addSubview(sub)
         }
-        let screenFrame = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
-        return NSPoint(x: screenFrame.maxX - size.width - 16, y: screenFrame.maxY - size.height - 10)
+
+        NSLayoutConstraint.activate([
+            iconView.topAnchor.constraint(equalTo: root.topAnchor, constant: 18),
+            iconView.centerXAnchor.constraint(equalTo: root.centerXAnchor),
+            iconView.widthAnchor.constraint(equalToConstant: 72),
+            iconView.heightAnchor.constraint(equalToConstant: 72),
+
+            nameLabel.topAnchor.constraint(equalTo: iconView.bottomAnchor, constant: 10),
+            nameLabel.centerXAnchor.constraint(equalTo: root.centerXAnchor),
+
+            versionLabel.topAnchor.constraint(equalTo: nameLabel.bottomAnchor, constant: 2),
+            versionLabel.centerXAnchor.constraint(equalTo: root.centerXAnchor),
+
+            subtitleLabel.topAnchor.constraint(equalTo: versionLabel.bottomAnchor, constant: 12),
+            subtitleLabel.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 26),
+            subtitleLabel.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -26),
+
+            metaLabel.topAnchor.constraint(equalTo: subtitleLabel.bottomAnchor, constant: 6),
+            metaLabel.centerXAnchor.constraint(equalTo: root.centerXAnchor),
+
+            githubButton.topAnchor.constraint(equalTo: metaLabel.bottomAnchor, constant: 18),
+            githubButton.centerXAnchor.constraint(equalTo: root.centerXAnchor),
+            githubButton.widthAnchor.constraint(equalToConstant: 212),
+
+            secondaryRow.topAnchor.constraint(equalTo: githubButton.bottomAnchor, constant: 8),
+            secondaryRow.centerXAnchor.constraint(equalTo: root.centerXAnchor),
+            secondaryRow.widthAnchor.constraint(equalToConstant: 212),
+
+            footerLabel.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -14),
+            footerLabel.centerXAnchor.constraint(equalTo: root.centerXAnchor)
+        ])
+
+        window.contentView = root
+    }
+
+    @objc private func openGitHub() {
+        NSWorkspace.shared.open(AppLinks.githubRepo)
+    }
+
+    @objc private func openReleases() {
+        NSWorkspace.shared.open(AppLinks.githubReleases)
+    }
+
+    @objc private func openWebsite() {
+        NSWorkspace.shared.open(AppLinks.website)
     }
 }
 
@@ -120,6 +276,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
     private let monitor = PowerMonitor()
     private let toast = CableToastController()
+    private lazy var aboutController = AboutWindowController()
 
     private var currentSnapshot: PowerSnapshot?
     private var lastEvent: CableEvent?
@@ -178,9 +335,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func handleMonitorUpdate(snapshot: PowerSnapshot, event: CableEvent?) {
         currentSnapshot = snapshot
         if let event {
-            // Merge power-cable event with the physical port name if it arrived within 4 seconds
+            let isGenericPowerName = (event.portName == "电源线" || event.portName == "Power Cable")
             let mergedPortName: String
-            if event.inserted && event.isPowerCable && event.portName == "电源线",
+            if event.inserted && event.isPowerCable && isGenericPowerName,
                let recentName = recentInsertedPortName,
                let recentTime = recentInsertedPortTime,
                Date().timeIntervalSince(recentTime) < 4.0 {
@@ -212,13 +369,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func scheduleInsertToast(event: CableEvent) {
         pendingInsertToastWorkItem?.cancel()
 
-        // If already charging with a valid wattage reading, show immediately.
         if let snap = currentSnapshot, snap.shouldShowChargingPower, snap.displayWatts(for: metricMode) != nil {
             presentCableToast(event: event, snapshot: snap)
             return
         }
 
-        // Otherwise wait briefly for USB-C PD negotiation to settle so we avoid flickering "未充电" -> "充电中".
         let work = DispatchWorkItem { [weak self] in
             guard let self, let snap = self.currentSnapshot, !self.isSimulatingCharging else { return }
             self.presentCableToast(event: event, snapshot: snap)
@@ -231,14 +386,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if snapshot.shouldShowChargingPower {
             if let watts = snapshot.displayWatts(for: metricMode) {
                 toast.show(
-                    message: "\(event.portName) 已接入 · 充电 \(PowerParser.formatWatts(watts))",
+                    message: L10n.toastConnectedCharging(port: event.portName, watts: PowerParser.formatWatts(watts)),
                     symbolName: "bolt.fill",
                     accentColor: .systemGreen,
                     anchorButton: statusItem.button
                 )
             } else {
                 toast.show(
-                    message: "\(event.portName) 已接入 · 正在充电",
+                    message: L10n.toastConnectedChargingNoWatts(port: event.portName),
                     symbolName: "bolt.fill",
                     accentColor: .systemGreen,
                     anchorButton: statusItem.button
@@ -246,7 +401,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         } else {
             toast.show(
-                message: "\(event.portName) 已接入 · 未充电",
+                message: L10n.toastConnectedNotCharging(port: event.portName),
                 symbolName: "cable.connector",
                 accentColor: .secondaryLabelColor,
                 anchorButton: statusItem.button
@@ -278,15 +433,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             } else {
                 button.attributedTitle = NSAttributedString(string: "")
             }
-            button.toolTip = "WattBar · 正在充电"
+            button.toolTip = L10n.tooltipCharging
         } else if let snapshot, snapshot.batteryInstalled && snapshot.externalConnected {
             button.image = makeStatusSymbol("powerplug.fill", fallback: "bolt")
             button.attributedTitle = NSAttributedString(string: "")
-            button.toolTip = snapshot.fullyCharged ? "WattBar · 已接电源（已充满）" : "WattBar · 已接电源（未充电）"
+            button.toolTip = snapshot.fullyCharged ? L10n.tooltipFull : L10n.tooltipPluggedNotCharging
         } else {
             button.image = makeStatusSymbol("cable.connector", fallback: "bolt.slash")
             button.attributedTitle = NSAttributedString(string: "")
-            button.toolTip = "WattBar · 等待充电线接入"
+            button.toolTip = L10n.tooltipIdle
         }
 
         statusItem.menu = buildMenu(snapshot: snapshot)
@@ -305,76 +460,72 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let menu = NSMenu()
         menu.autoenablesItems = false
 
-        // Status header
         let headerText: String
         if let snapshot {
             if snapshot.shouldShowChargingPower {
                 if let w = snapshot.displayWatts(for: metricMode) {
+                    let formatted = PowerParser.formatWatts(w)
                     headerText = isSimulatingCharging
-                        ? "模拟充电中 · \(PowerParser.formatWatts(w))"
-                        : "正在充电 · \(PowerParser.formatWatts(w))"
+                        ? L10n.headerSimCharging(formatted)
+                        : L10n.headerCharging(formatted)
                 } else {
-                    headerText = "正在充电（正在协商功率…）"
+                    headerText = L10n.headerNegotiating
                 }
             } else if !snapshot.batteryInstalled {
                 if let w = snapshot.systemInputWatts {
-                    headerText = "台式 Mac（无电池）· 整机输入 \(PowerParser.formatWatts(w))"
+                    headerText = L10n.headerDesktopInput(PowerParser.formatWatts(w))
                 } else {
-                    headerText = "台式 Mac（无内置电池）"
+                    headerText = L10n.headerDesktopNoBattery
                 }
             } else if snapshot.externalConnected {
-                headerText = snapshot.fullyCharged ? "已接电源 · 电池已充满" : "已接电源 · 暂停充电"
+                headerText = snapshot.fullyCharged ? L10n.headerFull : L10n.headerPaused
             } else {
-                headerText = "使用电池供电 · 未接充电线"
+                headerText = L10n.headerOnBattery
             }
         } else {
-            headerText = "正在读取电源状态…"
+            headerText = L10n.headerReading
         }
 
-        let headerItem = NSMenuItem(title: headerText, action: nil, keyEquivalent: "")
-        headerItem.isEnabled = false
-        menu.addItem(headerItem)
+        addInfoRow(to: menu, title: headerText)
 
-        // Detailed telemetry rows
         if let snapshot {
             if let pct = snapshot.batteryPercent, snapshot.batteryInstalled {
-                addInfoRow(to: menu, title: "电池电量：\(pct)%")
+                addInfoRow(to: menu, title: L10n.rowBattery(pct))
             }
             if let sysW = snapshot.systemInputWatts, sysW > 0.05 {
-                var detail = "整机输入：\(PowerParser.formatWatts(sysW))"
+                var detail = PowerParser.formatWatts(sysW)
                 if let v = snapshot.systemInputVoltage, let a = snapshot.systemInputCurrent {
                     detail += String(format: " (%.1fV × %.2fA)", v, a)
                 }
-                addInfoRow(to: menu, title: detail)
+                addInfoRow(to: menu, title: L10n.rowSystemInput(detail))
             }
             if let battW = snapshot.batteryNetWatts, snapshot.batteryInstalled {
-                let label = battW >= 0 ? "电池充入" : "电池放电"
-                addInfoRow(to: menu, title: "\(label)：\(PowerParser.formatWatts(abs(battW)))")
+                let wStr = PowerParser.formatWatts(abs(battW))
+                addInfoRow(to: menu, title: battW >= 0 ? L10n.rowBatteryCharge(wStr) : L10n.rowBatteryDischarge(wStr))
             }
             if let ratedW = snapshot.adapterRatedWatts, ratedW > 0.5 {
-                var detail = "协商上限：\(PowerParser.formatWatts(ratedW))"
+                var detail = PowerParser.formatWatts(ratedW)
                 if let v = snapshot.adapterVoltage, let a = snapshot.adapterCurrent {
                     detail += String(format: " (%.0fV / %.2fA)", v, a)
                 }
-                addInfoRow(to: menu, title: detail)
+                addInfoRow(to: menu, title: L10n.rowAdapterRated(detail))
             }
 
             let activePorts = snapshot.ports.filter { $0.connected }.map { $0.displayName }
             if !activePorts.isEmpty {
-                addInfoRow(to: menu, title: "已接接口：\(activePorts.joined(separator: "、"))")
+                addInfoRow(to: menu, title: L10n.rowActivePorts(activePorts))
             }
         }
 
         if let event = lastEvent {
-            let verb = event.inserted ? "已插入" : "已拔出"
             let time = timeFormatter.string(from: event.timestamp)
-            addInfoRow(to: menu, title: "最近插拔：\(time) \(event.portName)\(verb)")
+            addInfoRow(to: menu, title: L10n.rowLastEvent(time: time, port: event.portName, inserted: event.inserted))
         }
 
         menu.addItem(.separator())
 
         // Metric mode submenu
-        let modeMenuItem = NSMenuItem(title: "状态栏显示指标", action: nil, keyEquivalent: "")
+        let modeMenuItem = NSMenuItem(title: L10n.menuMetricTitle, action: nil, keyEquivalent: "")
         let modeSubmenu = NSMenu()
         for mode in PowerMetricMode.allCases {
             let item = NSMenuItem(title: mode.title, action: #selector(selectMetricMode(_:)), keyEquivalent: "")
@@ -386,21 +537,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         modeMenuItem.submenu = modeSubmenu
         menu.addItem(modeMenuItem)
 
-        // Toast toggle
-        let toastItem = NSMenuItem(title: "插入线缆时浮窗提示", action: #selector(toggleToast(_:)), keyEquivalent: "")
+        // Language submenu
+        let langMenuItem = NSMenuItem(title: L10n.menuLanguageTitle, action: nil, keyEquivalent: "")
+        let langSubmenu = NSMenu()
+        let currentLang = L10n.selectedLanguage
+        for lang in AppLanguage.allCases {
+            let item = NSMenuItem(
+                title: lang.menuTitle(currentIsChinese: L10n.isChinese),
+                action: #selector(selectLanguage(_:)),
+                keyEquivalent: ""
+            )
+            item.target = self
+            item.representedObject = lang.rawValue
+            item.state = (lang == currentLang) ? .on : .off
+            langSubmenu.addItem(item)
+        }
+        langMenuItem.submenu = langSubmenu
+        menu.addItem(langMenuItem)
+
+        // Right-side toast toggle
+        let toastItem = NSMenuItem(title: L10n.menuToastToggle, action: #selector(toggleToast(_:)), keyEquivalent: "")
         toastItem.target = self
         toastItem.state = showToastOnCableEvent ? .on : .off
         menu.addItem(toastItem)
 
         // Launch at login toggle
-        let loginItem = NSMenuItem(title: "开机自动启动", action: #selector(toggleLaunchAtLogin(_:)), keyEquivalent: "")
+        let loginItem = NSMenuItem(title: L10n.menuLaunchAtLogin, action: #selector(toggleLaunchAtLogin(_:)), keyEquivalent: "")
         loginItem.target = self
         loginItem.state = (SMAppService.mainApp.status == .enabled) ? .on : .off
         menu.addItem(loginItem)
 
-        // Simulation preview (especially helpful on desktop Macs without a battery)
+        // Simulation preview
         let simItem = NSMenuItem(
-            title: isSimulatingCharging ? "结束模拟充电预览" : "模拟线缆插入充电（预览）",
+            title: isSimulatingCharging ? L10n.menuSimStop : L10n.menuSimStart,
             action: #selector(toggleSimulation(_:)),
             keyEquivalent: ""
         )
@@ -410,11 +579,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         menu.addItem(.separator())
 
-        let refreshItem = NSMenuItem(title: "立即刷新", action: #selector(manualRefresh(_:)), keyEquivalent: "r")
+        let refreshItem = NSMenuItem(title: L10n.menuRefresh, action: #selector(manualRefresh(_:)), keyEquivalent: "r")
         refreshItem.target = self
         menu.addItem(refreshItem)
 
-        let quitItem = NSMenuItem(title: "退出 WattBar", action: #selector(quitApp(_:)), keyEquivalent: "q")
+        let aboutItem = NSMenuItem(title: L10n.menuAbout, action: #selector(showAbout(_:)), keyEquivalent: "")
+        aboutItem.target = self
+        menu.addItem(aboutItem)
+
+        let quitItem = NSMenuItem(title: L10n.menuQuit, action: #selector(quitApp(_:)), keyEquivalent: "q")
         quitItem.target = self
         menu.addItem(quitItem)
 
@@ -433,6 +606,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         metricMode = mode
     }
 
+    @objc private func selectLanguage(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String,
+              let lang = AppLanguage(rawValue: raw) else { return }
+        L10n.selectedLanguage = lang
+        aboutController.refreshIfVisible()
+        renderUI()
+    }
+
     @objc private func toggleToast(_ sender: NSMenuItem) {
         showToastOnCableEvent.toggle()
     }
@@ -446,8 +627,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         } catch {
             let alert = NSAlert()
-            alert.messageText = "无法切换开机自启"
-            alert.informativeText = "请先将 WattBar.app 移至「应用程序」文件夹后再开启。\n(\(error.localizedDescription))"
+            alert.messageText = L10n.loginAlertTitle
+            alert.informativeText = L10n.loginAlertBody(error.localizedDescription)
             alert.runModal()
         }
         renderUI()
@@ -465,6 +646,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func manualRefresh(_ sender: NSMenuItem) {
         monitor.triggerImmediateRefresh(withNegotiationBurst: false)
+    }
+
+    @objc private func showAbout(_ sender: NSMenuItem) {
+        aboutController.showCentered()
     }
 
     @objc private func quitApp(_ sender: NSMenuItem) {

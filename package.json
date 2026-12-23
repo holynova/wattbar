@@ -1,6 +1,6 @@
 {
   "name": "wattbar",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Ultra-tiny native macOS menu bar app that detects cable insertion and shows real-time charging wattage.",
   "repository": "https://github.com/holynova/wattbar",
