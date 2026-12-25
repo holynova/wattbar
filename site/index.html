@@ -3,931 +3,2080 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>WattBar · 极简 macOS 充电功率状态栏小工具</title>
-  <meta name="description" content="原生 macOS 菜单栏工具：基于 IOKit 监听线缆插入，充电时实时显示充电功率与屏幕右侧轻提示，支持中英双语。" />
+  <title>WattBar · 极简 macOS 充电功率菜单栏工具</title>
+  <meta name="description" content="极简原生 macOS 菜单栏工具：插上线缆，实时显示充电功率与右侧轻提示。纯 Swift / AppKit / IOKit，零依赖开源免费。" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-  <meta property="og:title" content="WattBar · 极简 macOS 充电功率状态栏小工具" />
-  <meta property="og:description" content="纯 Swift / AppKit / IOKit 原生 macOS 菜单栏工具，检测线缆接入并实时显示充电功率。" />
+  <link rel="apple-touch-icon" href="./app-icon.png" />
+  <meta property="og:title" content="WattBar · 插上线缆，功率一眼看见" />
+  <meta property="og:description" content="极简原生 macOS 菜单栏充电功率工具。349 KB 纯 Swift 通用二进制，待机零轮询，支持中英双语。" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://tools.xiaosang.cc/wattbar/" />
+  <meta property="og:image" content="https://tools.xiaosang.cc/wattbar/app-icon.png" />
+  <meta name="theme-color" content="#f5f5f7" />
   <script defer src="https://cloud.umami.is/script.js" data-website-id="e01c9f78-4607-4e60-b01c-77c8190b12b4"></script>
   <style>
     :root {
-      --bg: #0c0e12;
-      --surface: #14171f;
-      --surface-2: #1b202b;
-      --border: rgba(255, 255, 255, 0.09);
-      --border-strong: rgba(255, 255, 255, 0.16);
-      --text: #f3f5f8;
-      --muted: #98a1b2;
-      --accent: #34d399;
-      --accent-soft: rgba(52, 211, 153, 0.14);
-      --blue: #60a5fa;
-      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+      --bg: #f5f5f7;
+      --bg-top: #ffffff;
+      --surface: #ffffff;
+      --surface-subtle: #ebedf0;
+      --ink: #101216;
+      --ink-secondary: #525866;
+      --ink-tertiary: #666d7a;
+      --line: rgba(16, 18, 22, 0.08);
+      --line-strong: rgba(16, 18, 22, 0.14);
+      --obsidian: #0d1016;
+      --obsidian-2: #141923;
+      --emerald: #10b981;
+      --emerald-bright: #34d399;
+      --emerald-deep: #059669;
+      --emerald-soft: rgba(16, 185, 129, 0.11);
+      --shadow-xs: 0 1px 2px rgba(16, 18, 22, 0.05);
+      --shadow-card: 0 1px 2px rgba(16, 18, 22, 0.04), 0 16px 38px -18px rgba(16, 18, 22, 0.10);
+      --shadow-stage: 0 38px 90px -28px rgba(10, 14, 24, 0.34), 0 12px 30px -12px rgba(10, 14, 24, 0.16);
+      --shadow-icon: 0 22px 44px -14px rgba(10, 26, 20, 0.36), 0 6px 14px -4px rgba(16, 18, 22, 0.16);
+      --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", sans-serif;
+      --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --radius-xl: 24px;
+      --radius-lg: 20px;
+      --radius-md: 14px;
     }
 
-    * { box-sizing: border-box; }
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: clip;
+    }
 
     body {
       margin: 0;
       font-family: var(--sans);
+      color: var(--ink);
       background:
-        radial-gradient(900px 460px at 78% -10%, rgba(52, 211, 153, 0.10), transparent 60%),
-        radial-gradient(640px 380px at 14% 0%, rgba(96, 165, 250, 0.08), transparent 60%),
+        radial-gradient(1100px 520px at 50% -60px, var(--bg-top) 0%, rgba(255, 255, 255, 0) 70%),
         var(--bg);
-      color: var(--text);
-      line-height: 1.55;
-      -webkit-font-smoothing: antialiased;
+      line-height: 1.5;
+      overflow-x: clip;
     }
 
-    a { color: inherit; text-decoration: none; }
+    ::selection {
+      background: rgba(52, 211, 153, 0.28);
+      color: var(--ink);
+    }
 
-    .page {
-      max-width: 980px;
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--emerald-deep);
+      outline-offset: 2px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1060px;
       margin: 0 auto;
-      padding: 20px 20px 64px;
+      padding-inline: 24px;
     }
 
-    /* Top Nav */
-    .topbar {
+    /* Sticky Frosted Nav */
+    .nav {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: 60px;
+      background: rgba(245, 245, 247, 0.72);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border-bottom: 1px solid transparent;
+      transition: border-color 0.25s var(--ease-out), background 0.25s var(--ease-out);
+    }
+
+    .nav.scrolled {
+      background: rgba(248, 248, 250, 0.84);
+      border-bottom-color: var(--line);
+    }
+
+    .nav-inner {
+      height: 100%;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 24px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      padding: 6px 0 28px;
-      flex-wrap: wrap;
+      gap: 16px;
     }
 
     .brand {
       display: inline-flex;
       align-items: center;
-      gap: 10px;
-      font-weight: 600;
+      gap: 9px;
       font-size: 15px;
-      letter-spacing: -0.01em;
+      font-weight: 600;
+      letter-spacing: -0.02em;
     }
 
     .brand img {
-      width: 28px;
-      height: 28px;
-      border-radius: 7px;
+      width: 30px;
+      height: 30px;
+      display: block;
+      filter: drop-shadow(0 2px 4px rgba(16, 18, 22, 0.18));
     }
 
-    .ver-pill {
-      font-family: var(--mono);
-      font-size: 11.5px;
-      color: var(--accent);
-      background: var(--accent-soft);
-      border: 1px solid rgba(52, 211, 153, 0.28);
-      padding: 2px 8px;
-      border-radius: 999px;
-    }
-
-    .nav-links {
+    .nav-actions {
       display: flex;
       align-items: center;
-      gap: 8px;
-      font-size: 13px;
-      color: var(--muted);
+      gap: 6px;
     }
 
-    .nav-link {
+    .nav-ghost {
+      height: 32px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-size: 13px;
+      font-weight: 500;
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 6px 11px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.03);
-      color: var(--muted);
-      font-family: var(--sans);
-      font-size: 13px;
       cursor: pointer;
-      transition: border-color 0.15s, color 0.15s, background 0.15s;
+      transition: color 0.15s ease, background 0.15s ease;
     }
 
-    .nav-link:hover {
-      color: var(--text);
-      border-color: var(--border-strong);
-      background: rgba(255, 255, 255, 0.06);
+    .nav-ghost:hover {
+      color: var(--ink);
+      background: rgba(16, 18, 22, 0.055);
+    }
+
+    .nav-dl {
+      height: 32px;
+      padding: 0 14px;
+      margin-left: 4px;
+      border-radius: 999px;
+      background: var(--ink);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 12px -4px rgba(16, 18, 22, 0.28);
+      transition: transform 0.12s var(--ease-out), background 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .nav-dl:hover {
+      background: #1c212a;
+      box-shadow: 0 6px 16px -4px rgba(16, 18, 22, 0.34);
+    }
+
+    .nav-dl:active {
+      transform: scale(0.96);
     }
 
     /* Hero */
     .hero {
-      display: grid;
-      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr);
-      gap: 28px;
-      align-items: start;
-      margin-bottom: 36px;
+      padding: 40px 0 30px;
+      text-align: center;
     }
 
-    .hero-copy h1 {
-      margin: 0 0 12px;
-      font-size: clamp(28px, 4vw, 40px);
-      line-height: 1.14;
-      letter-spacing: -0.03em;
+    .hero-icon-wrap {
+      display: inline-block;
+      margin-bottom: 14px;
+      position: relative;
     }
 
-    .hero-copy .accent-word {
-      color: var(--accent);
-      font-variant-numeric: tabular-nums;
+    .hero-icon {
+      width: 96px;
+      height: 96px;
+      display: block;
+      filter: drop-shadow(0 16px 28px rgba(10, 26, 20, 0.28)) drop-shadow(0 4px 8px rgba(16, 18, 22, 0.14));
+      transition: transform 0.35s var(--ease-out);
     }
 
-    .hero-copy p {
-      margin: 0 0 20px;
-      font-size: 15px;
-      color: var(--muted);
-      max-width: 44ch;
+    .hero-icon-wrap:hover .hero-icon {
+      transform: translateY(-2px) scale(1.03);
     }
 
-    .cta-row {
+    .hero h1 {
+      margin: 0 auto 12px;
+      max-width: 15ch;
+      font-size: clamp(38px, 5.6vw, 60px);
+      font-weight: 700;
+      line-height: 1.1;
+      letter-spacing: -0.038em;
+      text-wrap: balance;
+      hanging-punctuation: allow-end;
+    }
+
+    .hero-sub {
+      margin: 0 auto 24px;
+      max-width: 38ch;
+      font-size: clamp(16px, 1.9vw, 19px);
+      font-weight: 400;
+      color: var(--ink-secondary);
+      letter-spacing: -0.012em;
+      line-height: 1.45;
+      text-wrap: balance;
+    }
+
+    .hero-cta-wrap {
       display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 20px;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
     }
 
-    .btn {
+    .btn-download {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      height: 40px;
-      padding: 0 16px;
-      border-radius: 10px;
-      font-size: 13.5px;
+      gap: 10px;
+      height: 52px;
+      padding: 0 30px;
+      border-radius: 999px;
+      background: var(--ink);
+      color: #ffffff;
+      font-size: 16px;
       font-weight: 600;
-      cursor: pointer;
-      border: 1px solid transparent;
-      transition: transform 0.12s, background 0.15s, border-color 0.15s;
+      letter-spacing: -0.015em;
+      box-shadow: 0 14px 30px -10px rgba(16, 18, 22, 0.38), 0 2px 6px rgba(16, 18, 22, 0.12);
+      transition: transform 0.14s var(--ease-out), background 0.2s ease, box-shadow 0.2s ease;
     }
 
-    .btn:active { transform: scale(0.98); }
-
-    .btn-primary {
-      background: var(--accent);
-      color: #062116;
+    .btn-download:hover {
+      background: #1d222c;
+      transform: translateY(-1px);
+      box-shadow: 0 18px 36px -10px rgba(16, 18, 22, 0.44), 0 3px 8px rgba(16, 18, 22, 0.14);
     }
 
-    .btn-primary:hover { background: #4ade80; }
-
-    .btn-secondary {
-      background: var(--surface-2);
-      border-color: var(--border-strong);
-      color: var(--text);
+    .btn-download:active {
+      transform: translateY(0) scale(0.97);
     }
 
-    .btn-secondary:hover { background: #232a38; }
-
-    .specs-strip {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
+    .btn-download svg {
+      width: 17px;
+      height: 17px;
+      flex-shrink: 0;
+      transition: transform 0.22s var(--ease-out);
     }
 
-    .spec-item {
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
+    .btn-download:hover .dl-arrow {
+      transform: translateY(2px);
     }
 
-    .spec-val {
-      font-family: var(--mono);
-      font-size: 15px;
-      font-weight: 600;
-      color: var(--text);
+    .hero-meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+      max-width: 100%;
+      gap: 6px 8px;
+      font-size: 13px;
+      color: var(--ink-tertiary);
       font-variant-numeric: tabular-nums;
     }
 
-    .spec-lbl {
-      font-size: 11.5px;
-      color: var(--muted);
-      margin-top: 2px;
+    .hero-meta .dot {
+      opacity: 0.45;
     }
 
-    /* Interactive macOS Menu Bar Simulator */
-    .sim-card {
-      background: var(--surface);
-      border: 1px solid var(--border-strong);
-      border-radius: 16px;
-      overflow: hidden;
-      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.42);
+    .hero-meta a {
+      color: var(--ink-secondary);
+      font-weight: 500;
+      text-decoration: underline;
+      text-decoration-color: rgba(16, 18, 22, 0.18);
+      text-underline-offset: 3px;
+      transition: color 0.15s ease, text-decoration-color 0.15s ease;
     }
 
-    .sim-stage {
+    .hero-meta a:hover {
+      color: var(--ink);
+      text-decoration-color: rgba(16, 18, 22, 0.45);
+    }
+
+    /* Interactive macOS Display Stage */
+    .stage-section {
+      padding: 12px 0 92px;
+    }
+
+    .display-bezel {
       position: relative;
-      min-height: 410px;
-      background:
-        radial-gradient(circle at 22% 82%, rgba(56, 189, 248, 0.22), transparent 48%),
-        radial-gradient(circle at 82% 28%, rgba(52, 211, 153, 0.22), transparent 52%),
-        linear-gradient(155deg, #1b2434 0%, #111622 55%, #0f141e 100%);
-      padding-bottom: 18px;
+      border-radius: 22px;
+      padding: 1px;
+      background: linear-gradient(180deg, rgba(16, 18, 22, 0.16) 0%, rgba(16, 18, 22, 0.08) 100%);
+      box-shadow: var(--shadow-stage);
     }
 
-    .mac-menubar {
-      height: 32px;
-      padding: 0 12px;
-      background: rgba(22, 25, 32, 0.82);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+    .display-screen {
+      position: relative;
+      min-height: 392px;
+      border-radius: 21px;
+      overflow: hidden;
+      background: #0d1118;
+      display: flex;
+      flex-direction: column;
+      isolation: isolate;
+    }
+
+    /* Layered Atmospheric macOS Wallpaper */
+    .wallpaper {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      background:
+        radial-gradient(64% 68% at 14% 96%, rgba(44, 96, 152, 0.50) 0%, rgba(44, 96, 152, 0) 70%),
+        radial-gradient(58% 64% at 88% 12%, rgba(28, 128, 108, 0.46) 0%, rgba(28, 128, 108, 0) 68%),
+        radial-gradient(70% 56% at 54% 72%, rgba(36, 46, 78, 0.72) 0%, rgba(13, 17, 24, 0) 75%),
+        linear-gradient(155deg, #182032 0%, #0f1420 52%, #0a0e16 100%);
+      transition: filter 0.6s var(--ease-out);
+    }
+
+    .wallpaper-glow {
+      position: absolute;
+      top: -120px;
+      right: -60px;
+      width: 560px;
+      height: 460px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(52, 211, 153, 0.34) 0%, rgba(16, 185, 129, 0.08) 45%, rgba(16, 185, 129, 0) 72%);
+      opacity: 0.92;
+      transform: scale(1);
+      transition: opacity 0.65s var(--ease-out), transform 0.65s var(--ease-out);
+      pointer-events: none;
+    }
+
+    .display-screen[data-state="boost"] .wallpaper-glow {
+      opacity: 1;
+      transform: scale(1.22);
+    }
+
+    .display-screen[data-state="idle"] .wallpaper-glow,
+    .display-screen[data-state="full"] .wallpaper-glow {
+      opacity: 0.16;
+      transform: scale(0.84);
+    }
+
+    /* Soft Horizon Curve inside Wallpaper */
+    .wallpaper-arc {
+      position: absolute;
+      left: -12%;
+      right: -12%;
+      bottom: -44%;
+      height: 82%;
+      border-radius: 50% 50% 0 0;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(10, 14, 22, 0.38) 28%, rgba(8, 10, 16, 0.85) 100%);
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      pointer-events: none;
+    }
+
+    /* Subtle Hero Wattage Watermark on Open Left Wallpaper */
+    .stage-readout {
+      position: absolute;
+      left: 44px;
+      bottom: 42px;
+      z-index: 2;
+      color: rgba(255, 255, 255, 0.92);
+      pointer-events: none;
+      transition: opacity 0.35s var(--ease-out);
+    }
+
+    .stage-readout-val {
+      font-size: clamp(48px, 7.5vw, 84px);
+      font-weight: 600;
+      letter-spacing: -0.04em;
+      line-height: 0.98;
+      font-variant-numeric: tabular-nums;
+      color: #ffffff;
+    }
+
+    .stage-readout-val span {
+      font-size: 0.42em;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      color: rgba(255, 255, 255, 0.62);
+      margin-left: 4px;
+    }
+
+    .stage-readout-sub {
+      margin-top: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.66);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stage-readout-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--emerald-bright);
+      transition: background 0.3s ease;
+    }
+
+    .display-screen[data-state="idle"] .stage-readout-dot {
+      background: rgba(255, 255, 255, 0.38);
+    }
+
+    .display-screen[data-state="full"] .stage-readout-dot {
+      background: #93c5fd;
+    }
+
+    /* Authentic macOS Menu Bar */
+    .mac-bar {
+      position: relative;
+      z-index: 5;
+      height: 34px;
+      padding: 0 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      background: rgba(14, 17, 24, 0.56);
+      backdrop-filter: blur(26px) saturate(190%);
+      -webkit-backdrop-filter: blur(26px) saturate(190%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.085);
+      color: rgba(255, 255, 255, 0.90);
       font-size: 12.5px;
       user-select: none;
     }
 
-    .mac-left {
+    .mac-bar-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-weight: 500;
+    }
+
+    .mac-bar-left .apple-glyph {
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .mac-bar-left .dim {
+      color: rgba(255, 255, 255, 0.66);
+      font-weight: 400;
+    }
+
+    .mac-bar-right {
       display: flex;
       align-items: center;
       gap: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .wb-pill {
+      height: 23px;
+      padding: 0 9px;
+      border-radius: 5px;
+      border: none;
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease, transform 0.1s ease;
+    }
+
+    .wb-pill:hover {
+      background: rgba(255, 255, 255, 0.24);
+    }
+
+    .wb-pill:active {
+      transform: scale(0.95);
+    }
+
+    .wb-pill.charging {
+      background: rgba(52, 211, 153, 0.24);
+      color: #ecfdf5;
+    }
+
+    .wb-pill.charging:hover {
+      background: rgba(52, 211, 153, 0.34);
+    }
+
+    .wb-pill svg {
+      width: 13px;
+      height: 13px;
+      display: block;
+      flex-shrink: 0;
+    }
+
+    .wb-pill.charging svg {
+      color: var(--emerald-bright);
+    }
+
+    .sys-icon {
+      display: inline-flex;
+      align-items: center;
+      color: rgba(255, 255, 255, 0.80);
+    }
+
+    .mac-clock {
+      font-size: 12px;
       color: rgba(255, 255, 255, 0.84);
       font-weight: 500;
     }
 
-    .mac-right {
+    /* Right-Edge HUD Toast */
+    .stage-body {
+      position: relative;
+      z-index: 4;
+      flex: 1;
+      padding: 14px 16px 24px;
       display: flex;
-      align-items: center;
-      gap: 10px;
-      color: rgba(255, 255, 255, 0.86);
-      font-variant-numeric: tabular-nums;
+      flex-direction: column;
+      align-items: flex-end;
     }
 
-    .wattbar-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      height: 22px;
-      padding: 0 8px;
-      border-radius: 5px;
-      background: rgba(255, 255, 255, 0.14);
-      color: #fff;
-      font-family: var(--mono);
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      border: none;
-      transition: background 0.15s;
-    }
-
-    .wattbar-item:hover { background: rgba(255, 255, 255, 0.22); }
-    .wattbar-item.charging { background: rgba(52, 211, 153, 0.24); color: #ecfdf5; }
-    .wattbar-item svg { width: 13px; height: 13px; flex-shrink: 0; }
-
-    /* Right-edge HUD Toast */
     .hud-toast {
-      position: absolute;
-      top: 40px;
-      right: 14px;
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      padding: 6px 12px;
-      border-radius: 10px;
-      background: rgba(26, 29, 36, 0.94);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
-      font-size: 12px;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(20, 24, 32, 0.86);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-top-color: rgba(255, 255, 255, 0.24);
+      box-shadow: 0 12px 30px -6px rgba(0, 0, 0, 0.48);
+      color: rgba(255, 255, 255, 0.94);
+      font-size: 12.5px;
       font-weight: 500;
       font-variant-numeric: tabular-nums;
       opacity: 0;
-      transform: translateX(14px);
-      transition: opacity 0.18s ease, transform 0.18s ease;
+      transform: translateX(18px) scale(0.96);
+      transition: opacity 0.28s var(--ease-out), transform 0.36s var(--ease-out);
       pointer-events: none;
-      max-width: calc(100% - 28px);
     }
 
     .hud-toast.visible {
       opacity: 1;
-      transform: translateX(0);
+      transform: translateX(0) scale(1);
     }
 
-    .hud-dot {
-      width: 8px;
-      height: 8px;
+    .hud-toast-dot {
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
-      background: var(--accent);
+      background: var(--emerald-bright);
       flex-shrink: 0;
     }
 
-    .hud-dot.idle { background: var(--muted); }
-
-    /* Dropdown Menu */
-    .mac-menu {
-      width: 274px;
-      margin: 52px 14px 0 auto;
-      background: rgba(28, 31, 38, 0.96);
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      border-radius: 11px;
-      padding: 6px;
-      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.52);
-      font-size: 12px;
+    .hud-toast-dot.idle {
+      background: rgba(255, 255, 255, 0.45);
     }
 
-    .menu-info {
-      padding: 3.5px 10px;
-      color: rgba(255, 255, 255, 0.58);
+    .hud-toast-dot.full {
+      background: #93c5fd;
+    }
+
+    /* Native macOS Dropdown Menu */
+    .mac-menu {
+      width: 268px;
+      margin-top: 10px;
+      padding: 7px;
+      border-radius: 13px;
+      background: rgba(24, 28, 36, 0.88);
+      backdrop-filter: blur(30px) saturate(190%);
+      -webkit-backdrop-filter: blur(30px) saturate(190%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-top-color: rgba(255, 255, 255, 0.22);
+      box-shadow: 0 24px 54px -10px rgba(0, 0, 0, 0.62);
+      color: rgba(255, 255, 255, 0.90);
+      font-size: 12.5px;
+      transform-origin: top right;
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      transition: opacity 0.2s var(--ease-out), transform 0.24s var(--ease-out);
+    }
+
+    .mac-menu.closed {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.96);
+      pointer-events: none;
+    }
+
+    .menu-head {
+      padding: 5px 10px 7px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 13px;
+      color: #ffffff;
       font-variant-numeric: tabular-nums;
     }
 
-    .menu-info.strong {
-      color: rgba(255, 255, 255, 0.92);
-      font-weight: 600;
+    .menu-head-pct {
+      font-size: 12px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.56);
+    }
+
+    .menu-row {
+      padding: 3.5px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.60);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .menu-row strong {
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.88);
     }
 
     .menu-sep {
       height: 1px;
-      background: rgba(255, 255, 255, 0.11);
-      margin: 5px 8px;
+      margin: 6px 8px;
+      background: rgba(255, 255, 255, 0.10);
     }
 
-    .menu-btn {
+    .menu-item {
       width: 100%;
-      text-align: left;
-      background: transparent;
+      padding: 5.5px 10px;
       border: none;
-      color: rgba(255, 255, 255, 0.9);
-      padding: 5px 10px;
-      border-radius: 6px;
+      border-radius: 7px;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.88);
       font-size: 12px;
-      font-family: var(--sans);
+      text-align: left;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
       cursor: pointer;
+      transition: background 0.12s ease;
     }
 
-    .menu-btn:hover { background: rgba(59, 130, 246, 0.45); }
-    .menu-btn .check { width: 14px; display: inline-block; color: var(--accent); font-weight: 700; }
-
-    /* Simulator Controls */
-    .sim-controls {
-      padding: 12px 14px 14px;
-      background: #101319;
-      border-top: 1px solid var(--border);
+    .menu-item:hover {
+      background: rgba(59, 130, 246, 0.55);
+      color: #ffffff;
     }
 
-    .sim-label {
-      font-size: 11.5px;
-      color: var(--muted);
-      margin-bottom: 8px;
+    .menu-item-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .menu-check {
+      width: 13px;
+      height: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--emerald-bright);
+    }
+
+    .menu-item:hover .menu-check {
+      color: #ffffff;
+    }
+
+    /* Segmented Scenario Switcher */
+    .switcher-wrap {
+      margin-top: 22px;
       display: flex;
+      justify-content: center;
+    }
+
+    .segmented {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+      max-width: 100%;
+      gap: 3px;
+      padding: 4px;
+      border-radius: 999px;
+      background: rgba(16, 18, 22, 0.055);
+      border: 1px solid rgba(16, 18, 22, 0.05);
+    }
+
+    .seg-btn {
+      height: 34px;
+      padding: 0 15px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: color 0.16s ease, background 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out), transform 0.1s ease;
+      white-space: nowrap;
+    }
+
+    .seg-btn:hover {
+      color: var(--ink);
+    }
+
+    .seg-btn:active {
+      transform: scale(0.96);
+    }
+
+    .seg-btn.active {
+      background: #ffffff;
+      color: var(--ink);
+      font-weight: 600;
+      box-shadow: 0 1px 3px rgba(16, 18, 22, 0.08), 0 4px 10px -4px rgba(16, 18, 22, 0.12);
+    }
+
+    /* Section Heading */
+    .section-head {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: clamp(28px, 3.8vw, 40px);
+      font-weight: 700;
+      letter-spacing: -0.032em;
+      line-height: 1.14;
+      text-wrap: balance;
+    }
+
+    /* Feature Band 1: Menu Bar States */
+    .states-section {
+      padding: 20px 0 92px;
+    }
+
+    .states-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .state-item {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .mini-bar-wrap {
+      height: 112px;
+      border-radius: var(--radius-lg);
+      padding: 0 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(80% 100% at 75% 20%, rgba(28, 128, 108, 0.22), transparent 70%),
+        linear-gradient(155deg, #1b2231 0%, #10141e 100%);
+      border: 1px solid rgba(16, 18, 22, 0.08);
+      box-shadow: var(--shadow-card);
+    }
+
+    .mini-bar-wrap.idle-bg {
+      background:
+        radial-gradient(80% 100% at 25% 20%, rgba(56, 86, 134, 0.26), transparent 70%),
+        linear-gradient(155deg, #191e2a 0%, #10131b 100%);
+    }
+
+    .mini-bar-wrap.charging-bg {
+      background:
+        radial-gradient(80% 110% at 50% 50%, rgba(16, 185, 129, 0.30), transparent 70%),
+        linear-gradient(155deg, #132220 0%, #0d1418 100%);
+    }
+
+    .mini-bar {
+      width: 100%;
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 10px;
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0.015) 0%, rgba(255, 255, 255, 0.075) 55%, rgba(255, 255, 255, 0.09) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      border-left-color: rgba(255, 255, 255, 0.02);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      color: rgba(255, 255, 255, 0.80);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mini-pill {
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .mini-pill.active {
+      background: rgba(52, 211, 153, 0.25);
+      color: #ecfdf5;
+    }
+
+    .mini-pill.active svg {
+      color: var(--emerald-bright);
+    }
+
+    .mini-pill svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    .state-label {
+      padding: 0 4px;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      display: flex;
+      align-items: baseline;
       justify-content: space-between;
       gap: 8px;
     }
 
-    .pill-group {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
+    .state-label span {
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--ink-tertiary);
     }
 
-    .pill-btn {
-      font-family: var(--sans);
-      font-size: 12px;
-      padding: 6px 10px;
-      border-radius: 8px;
-      border: 1px solid var(--border-strong);
-      background: var(--surface-2);
-      color: var(--text);
-      cursor: pointer;
-      transition: background 0.14s, border-color 0.14s, color 0.14s;
+    /* Feature Band 2: Asymmetric Bento */
+    .bento-section {
+      padding: 0 0 88px;
     }
 
-    .pill-btn:hover { border-color: rgba(255, 255, 255, 0.3); }
-    .pill-btn.active {
-      background: var(--accent-soft);
-      border-color: rgba(52, 211, 153, 0.5);
-      color: #a7f3d0;
-    }
-
-    /* Feature Grid */
-    .grid-3 {
+    .bento {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 14px;
-      margin-bottom: 28px;
+      grid-template-columns: minmax(0, 1.28fr) minmax(0, 0.92fr);
+      gap: 20px;
     }
 
-    .card {
+    .panel {
       background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-xl);
+      padding: 32px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 28px;
     }
 
-    .card h2 {
+    .panel h3 {
       margin: 0 0 6px;
-      font-size: 15px;
-      letter-spacing: -0.01em;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
     }
 
-    .card p {
+    .panel-sub {
       margin: 0;
-      font-size: 13px;
-      color: var(--muted);
+      font-size: 14.5px;
+      color: var(--ink-secondary);
     }
 
-    .install-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
-      gap: 14px;
-      margin-bottom: 28px;
+    /* Metric Rows */
+    .metric-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
     }
 
-    pre {
-      margin: 10px 0 0;
-      padding: 12px 14px;
-      border-radius: 10px;
-      background: #0a0c10;
-      border: 1px solid var(--border);
-      font-family: var(--mono);
-      font-size: 12px;
-      color: #d1fae5;
-      overflow-x: auto;
-    }
-
-    .limits {
-      font-size: 13px;
-      color: var(--muted);
-      margin: 8px 0 0;
-      padding-left: 18px;
-    }
-
-    .limits li { margin-bottom: 6px; }
-
-    /* About Modal */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(5, 7, 11, 0.72);
-      backdrop-filter: blur(8px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      z-index: 50;
-    }
-
-    .modal-backdrop.open { display: flex; }
-
-    .about-modal {
+    .metric-row {
       width: 100%;
-      max-width: 360px;
-      background: #171b24;
-      border: 1px solid var(--border-strong);
-      border-radius: 18px;
-      padding: 26px 24px 20px;
-      text-align: center;
-      box-shadow: 0 28px 64px rgba(0, 0, 0, 0.6);
-      position: relative;
-    }
-
-    .modal-close {
-      position: absolute;
-      top: 12px;
-      right: 12px;
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.04);
-      color: var(--muted);
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--line);
+      background: #fafafb;
       cursor: pointer;
-      font-size: 15px;
+      text-align: left;
+      transition: border-color 0.18s ease, background 0.18s ease, transform 0.12s ease;
     }
 
-    .modal-close:hover { color: var(--text); background: rgba(255, 255, 255, 0.1); }
+    .metric-row:hover {
+      border-color: var(--line-strong);
+      background: #ffffff;
+    }
 
-    .about-icon {
-      width: 72px;
-      height: 72px;
-      margin: 0 auto 12px;
+    .metric-row:active {
+      transform: scale(0.99);
+    }
+
+    .metric-row.selected {
+      background: #ffffff;
+      border-color: rgba(5, 150, 105, 0.40);
+      box-shadow: 0 6px 18px -10px rgba(5, 150, 105, 0.22);
+    }
+
+    .metric-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .metric-name {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .metric-badge {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: rgba(16, 18, 22, 0.15);
+      transition: background 0.2s ease;
+    }
+
+    .metric-row.selected .metric-badge {
+      background: var(--emerald);
+    }
+
+    .metric-val {
+      font-family: var(--mono);
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .metric-bar-track {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(16, 18, 22, 0.065);
+      overflow: hidden;
+    }
+
+    .metric-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: rgba(16, 18, 22, 0.22);
+      transition: width 0.5s var(--ease-out), background 0.25s ease;
+    }
+
+    .metric-row.selected .metric-bar-fill {
+      background: linear-gradient(90deg, var(--emerald-deep), var(--emerald-bright));
+    }
+
+    /* Right Toast Demo Panel */
+    .toast-stage {
+      position: relative;
+      flex: 1;
+      min-height: 212px;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      background:
+        radial-gradient(90% 90% at 90% 10%, rgba(16, 185, 129, 0.28), transparent 68%),
+        linear-gradient(155deg, #171d29 0%, #0d1017 100%);
+      border: 1px solid rgba(16, 18, 22, 0.08);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .toast-stage-bar {
+      height: 32px;
+      padding: 0 14px;
+      background: rgba(255, 255, 255, 0.06);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.72);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .toast-bar-watts {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      color: var(--emerald-bright);
+      font-weight: 600;
+    }
+
+    .toast-bar-watts svg {
+      width: 11px;
+      height: 11px;
       display: block;
     }
 
-    .about-modal h3 {
-      margin: 0;
-      font-size: 20px;
-      letter-spacing: -0.02em;
+    .toast-demo-pill {
+      position: absolute;
+      top: 44px;
+      right: 16px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(22, 26, 34, 0.90);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-top-color: rgba(255, 255, 255, 0.24);
+      box-shadow: 0 14px 32px -8px rgba(0, 0, 0, 0.55);
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      transition: opacity 0.28s var(--ease-out), transform 0.38s var(--ease-out);
     }
 
-    .about-ver {
+    .toast-demo-pill.out {
+      opacity: 0;
+      transform: translateX(28px) scale(0.95);
+    }
+
+    .toast-stage-foot {
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .toast-timer {
       font-family: var(--mono);
-      font-size: 12px;
-      color: var(--accent);
-      margin: 4px 0 12px;
-    }
-
-    .about-desc {
-      font-size: 13px;
-      color: var(--text);
-      margin: 0 0 6px;
-    }
-
-    .about-meta {
       font-size: 11.5px;
-      color: var(--muted);
-      margin: 0 0 18px;
+      color: rgba(255, 255, 255, 0.58);
+      font-variant-numeric: tabular-nums;
     }
 
-    .about-actions {
+    .replay-btn {
+      height: 28px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.08);
+      color: rgba(255, 255, 255, 0.92);
+      font-size: 12px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .replay-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .replay-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Spec Strip (Hairline Divided, No Box Clutter) */
+    .specs-section {
+      padding: 0 0 92px;
+    }
+
+    .specs-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border-top: 1px solid var(--line-strong);
+      border-bottom: 1px solid var(--line-strong);
+      padding: 34px 0;
+      gap: 24px;
+    }
+
+    .spec {
+      text-align: center;
+    }
+
+    .spec-num {
+      font-size: clamp(26px, 3vw, 34px);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .spec-lbl {
+      margin-top: 6px;
+      font-size: 13.5px;
+      color: var(--ink-secondary);
+    }
+
+    /* Closing Dark Finale CTA */
+    .finale {
+      position: relative;
+      overflow: hidden;
+      border-radius: 28px;
+      padding: 72px 28px 56px;
+      text-align: center;
+      background: var(--obsidian);
+      color: #ffffff;
+      box-shadow: 0 34px 80px -28px rgba(10, 14, 24, 0.42);
+      isolation: isolate;
+    }
+
+    .finale::before {
+      content: "";
+      position: absolute;
+      top: -90px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 520px;
+      height: 360px;
+      background: radial-gradient(circle, rgba(52, 211, 153, 0.22) 0%, rgba(16, 185, 129, 0.05) 45%, transparent 72%);
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .finale > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    .finale-icon {
+      width: 82px;
+      height: 82px;
+      margin: 0 auto 18px;
+      display: block;
+      filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.65));
+    }
+
+    .finale h2 {
+      margin: 0 auto 10px;
+      max-width: 16ch;
+      font-size: clamp(32px, 4.8vw, 48px);
+      font-weight: 700;
+      letter-spacing: -0.035em;
+      line-height: 1.08;
+      text-wrap: balance;
+    }
+
+    .finale-sub {
+      margin: 0 auto 28px;
+      font-size: 16px;
+      color: rgba(255, 255, 255, 0.64);
+    }
+
+    .finale-cta-stack {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      align-items: center;
+      gap: 16px;
     }
 
-    .about-sub-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
+    .btn-download-light {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      height: 54px;
+      padding: 0 34px;
+      border-radius: 999px;
+      background: #ffffff;
+      color: var(--obsidian);
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      box-shadow: 0 16px 36px -10px rgba(0, 0, 0, 0.55);
+      transition: transform 0.14s var(--ease-out), background 0.18s ease;
     }
 
-    .about-foot {
-      margin-top: 16px;
+    .btn-download-light:hover {
+      background: #ecfdf5;
+      transform: translateY(-1px);
+    }
+
+    .btn-download-light:active {
+      transform: translateY(0) scale(0.97);
+    }
+
+    .btn-download-light svg {
+      width: 17px;
+      height: 17px;
+    }
+
+    .finale-links {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.58);
+    }
+
+    .finale-links a {
+      transition: color 0.15s ease;
+    }
+
+    .finale-links a:hover {
+      color: #ffffff;
+    }
+
+    /* Discreet Collapsible Install / Build Note */
+    .install-details {
+      max-width: 560px;
+      margin: 28px auto 0;
+      text-align: center;
+    }
+
+    .install-details summary {
+      list-style: none;
+      font-size: 12.5px;
+      color: rgba(255, 255, 255, 0.56);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      transition: color 0.15s ease, background 0.15s ease;
+    }
+
+    .install-details summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .install-details summary:hover {
+      color: rgba(255, 255, 255, 0.86);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .install-details summary .chev {
+      display: inline-block;
+      transition: transform 0.2s var(--ease-out);
+    }
+
+    .install-details[open] summary .chev {
+      transform: rotate(90deg);
+    }
+
+    .install-box {
+      margin-top: 14px;
+      padding: 16px 18px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      font-size: 12.5px;
+      color: rgba(255, 255, 255, 0.72);
+      line-height: 1.6;
+      text-align: left;
+    }
+
+    .install-box p {
+      margin: 0 0 10px;
+    }
+
+    .install-box code {
       font-family: var(--mono);
-      font-size: 11px;
-      color: var(--muted);
+      font-size: 12px;
+      color: #a7f3d0;
     }
 
-    footer {
-      border-top: 1px solid var(--border);
-      padding-top: 18px;
+    .code-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 9px;
+      background: rgba(0, 0, 0, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      overflow-x: auto;
+    }
+
+    .code-row pre {
+      margin: 0;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: #d1fae5;
+      white-space: pre;
+    }
+
+    .copy-btn {
+      flex-shrink: 0;
+      height: 24px;
+      padding: 0 9px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.07);
+      color: rgba(255, 255, 255, 0.85);
+      font-size: 11px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .copy-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    /* Footer */
+    .footer {
+      padding: 36px 0 56px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      font-size: 12.5px;
-      color: var(--muted);
+      gap: 12px;
+      font-size: 13px;
+      color: var(--ink-tertiary);
     }
 
-    footer a:hover { color: var(--text); }
+    .footer-links {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
 
-    @media (max-width: 820px) {
-      .hero, .grid-3, .install-grid { grid-template-columns: 1fr; }
-      .mac-menu { margin: 12px auto 0; }
-      .hud-toast { position: static; margin: 10px 12px 0 auto; display: flex; width: fit-content; }
+    .footer-links a:hover {
+      color: var(--ink);
+    }
+
+    /* Responsive */
+    @media (max-width: 860px) {
+      .hero {
+        padding: 48px 0 36px;
+      }
+
+      .stage-section,
+      .states-section,
+      .bento-section,
+      .specs-section {
+        padding-bottom: 64px;
+      }
+
+      .states-grid,
+      .bento {
+        grid-template-columns: 1fr;
+      }
+
+      .specs-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 28px 16px;
+      }
+
+      .stage-readout {
+        left: 24px;
+        bottom: 24px;
+      }
+
+      .stage-readout-val {
+        font-size: 52px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .container {
+        padding-inline: 18px;
+      }
+
+      .nav-inner {
+        padding-inline: 18px;
+      }
+
+      .nav-ghost span.hide-xs {
+        display: none;
+      }
+
+      .hero-meta {
+        font-size: 12px;
+        gap: 4px 6px;
+      }
+
+      .display-screen {
+        min-height: 416px;
+      }
+
+      .mac-bar-left .dim {
+        display: none;
+      }
+
+      .stage-body {
+        align-items: center;
+        padding: 14px 12px 132px;
+      }
+
+      .mac-menu {
+        width: min(100%, 290px);
+      }
+
+      .stage-readout {
+        left: 20px;
+        bottom: 20px;
+      }
+
+      .stage-readout-val {
+        font-size: 46px;
+      }
+
+      .panel {
+        padding: 24px;
+      }
+
+      .finale {
+        padding: 56px 20px 44px;
+        border-radius: 22px;
+      }
+
+      .segmented {
+        max-width: 100%;
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        scrollbar-width: none;
+        border-radius: 999px;
+        padding: 4px;
+        gap: 2px;
+      }
+
+      .segmented::-webkit-scrollbar {
+        display: none;
+      }
+
+      .seg-btn {
+        height: 32px;
+        padding: 0 9px;
+        font-size: 11.5px;
+      }
+    }
+
+    /* Accessibility & Motion Preferences */
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+
+    @media (prefers-reduced-transparency: reduce) {
+      .nav, .mac-bar, .hud-toast, .mac-menu, .toast-demo-pill {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+      }
+
+      .nav {
+        background: #f5f5f7;
+      }
+
+      .mac-bar, .hud-toast, .mac-menu, .toast-demo-pill {
+        background: #181c24;
+      }
     }
   </style>
 </head>
 <body>
-  <div class="page">
-    <header class="topbar">
-      <div class="brand">
-        <img src="./favicon.svg" alt="WattBar icon" />
+  <header class="nav" id="topbar">
+    <div class="nav-inner">
+      <a href="#" class="brand" aria-label="WattBar">
+        <img src="./app-icon.png" alt="WattBar" width="26" height="26" />
         <span>WattBar</span>
-        <span class="ver-pill">v1.1.0</span>
-      </div>
-      <nav class="nav-links">
-        <button type="button" id="lang-toggle" class="nav-link">EN / 中文</button>
-        <button type="button" id="open-about-nav" class="nav-link" data-i18n="navAbout">关于</button>
-        <a class="nav-link" href="https://github.com/holynova/wattbar" target="_blank" rel="noopener">
-          <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
-          GitHub
+      </a>
+      <nav class="nav-actions" aria-label="Primary">
+        <button type="button" id="lang-toggle" class="nav-ghost">EN</button>
+        <a class="nav-ghost" href="https://github.com/holynova/wattbar" target="_blank" rel="noopener" aria-label="GitHub">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+          <span class="hide-xs">GitHub</span>
         </a>
-        <a class="nav-link" href="https://xiaosang.cc/" target="_blank" rel="noopener" data-i18n="navPortfolio">作品集</a>
+        <a class="nav-dl" href="https://github.com/holynova/wattbar/releases/download/v1.1.0/WattBar-1.1.0-macos-universal.zip" data-umami-event="download-nav" data-i18n="navDownload">下载</a>
       </nav>
-    </header>
+    </div>
+  </header>
 
-    <section class="hero">
-      <div class="hero-copy">
-        <h1 id="hero-title">插上线缆，<br />菜单栏立刻显示 <span class="accent-word">63.4W</span></h1>
-        <p data-i18n="heroDesc">
-          WattBar 是一个极小、零依赖的原生 macOS 菜单栏工具。通过 IOKit 监听内建 USB-C / MagSafe 接口与电源遥测：平时静默驻留极简图标，检测到线缆插入并开始充电时，即刻显示实时充电功率并在屏幕右侧弹出轻提示。
-        </p>
-        <div class="cta-row">
-          <a class="btn btn-primary" href="https://github.com/holynova/wattbar/releases/latest" data-i18n="ctaDownload">
-            下载 macOS 通用版 (v1.1.0)
-          </a>
-          <a class="btn btn-secondary" href="https://github.com/holynova/wattbar" target="_blank" rel="noopener" data-i18n="ctaSource">
-            查看源码
-          </a>
-        </div>
-        <div class="specs-strip">
-          <div class="spec-item">
-            <div class="spec-val">Swift</div>
-            <div class="spec-lbl" data-i18n="spec1">原生零依赖通用版</div>
-          </div>
-          <div class="spec-item">
-            <div class="spec-val">0% CPU</div>
-            <div class="spec-lbl" data-i18n="spec2">待机事件驱动零轮询</div>
-          </div>
-          <div class="spec-item">
-            <div class="spec-val">中 / EN</div>
-            <div class="spec-lbl" data-i18n="spec3">多语言 &amp; macOS 13+</div>
-          </div>
+  <main>
+    <!-- Hero -->
+    <section class="hero container">
+      <div class="hero-icon-wrap">
+        <img class="hero-icon" src="./app-icon.png" alt="WattBar icon" width="84" height="84" />
+      </div>
+      <h1 id="hero-title">插上线缆，<br />功率一眼看见。</h1>
+      <p class="hero-sub" data-i18n="heroSub">极简原生 macOS 菜单栏充电功率工具。</p>
+      <div class="hero-cta-wrap">
+        <a class="btn-download" href="https://github.com/holynova/wattbar/releases/download/v1.1.0/WattBar-1.1.0-macos-universal.zip" data-umami-event="download-hero">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path class="dl-arrow" d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5"/>
+            <path d="M5 19h14"/>
+          </svg>
+          <span data-i18n="ctaDownload">下载 WattBar</span>
+        </a>
+        <div class="hero-meta">
+          <span>v1.1.0</span>
+          <span class="dot">·</span>
+          <span>macOS 13+</span>
+          <span class="dot">·</span>
+          <span data-i18n="heroArch">Apple Silicon &amp; Intel</span>
+          <span class="dot">·</span>
+          <span>1.2 MB</span>
+          <span class="dot">·</span>
+          <a href="https://github.com/holynova/wattbar" target="_blank" rel="noopener">GitHub ↗</a>
         </div>
       </div>
+    </section>
 
-      <div class="sim-card" aria-label="WattBar interactive simulator">
-        <div class="sim-stage">
-          <div class="mac-menubar">
-            <div class="mac-left">
-              <span></span>
+    <!-- Interactive macOS Stage -->
+    <section class="stage-section container" aria-label="Interactive WattBar preview">
+      <div class="display-bezel">
+        <div class="display-screen" id="display-screen" data-state="charging">
+          <div class="wallpaper" aria-hidden="true">
+            <div class="wallpaper-glow"></div>
+            <div class="wallpaper-arc"></div>
+          </div>
+
+          <!-- macOS Menu Bar -->
+          <div class="mac-bar">
+            <div class="mac-bar-left">
+              <span class="apple-glyph" aria-hidden="true">
+                <svg width="12" height="14" viewBox="0 0 14 17" fill="currentColor"><path d="M11.6 9.02c-.02-2.06 1.68-3.05 1.76-3.1-.96-1.4-2.45-1.59-2.98-1.61-1.27-.13-2.48.75-3.12.75-.64 0-1.64-.73-2.7-.71-1.39.02-2.67.81-3.39 2.05-1.45 2.51-.37 6.23 1.04 8.27.69 1 1.51 2.12 2.59 2.08 1.04-.04 1.43-.67 2.69-.67 1.26 0 1.61.67 2.7.65 1.12-.02 1.83-1.02 2.51-2.02.79-1.16 1.12-2.28 1.14-2.34-.02-.01-2.22-.85-2.24-3.35zM9.55 2.97c.57-.7.96-1.66.85-2.63-.82.03-1.82.55-2.41 1.24-.53.61-.99 1.59-.87 2.54.92.07 1.86-.47 2.43-1.15z"/></svg>
+              </span>
               <span>Finder</span>
-              <span style="opacity:.6" data-i18n="menuFile">文件</span>
-              <span style="opacity:.6" data-i18n="menuEdit">编辑</span>
+              <span class="dim" data-i18n="menuFile">文件</span>
+              <span class="dim" data-i18n="menuEdit">编辑</span>
+              <span class="dim" data-i18n="menuView">显示</span>
             </div>
-            <div class="mac-right">
-              <button type="button" id="wb-btn" class="wattbar-item charging" title="WattBar">
-                <span id="wb-icon"></span>
+            <div class="mac-bar-right">
+              <button type="button" id="wb-pill" class="wb-pill charging" aria-expanded="true" aria-controls="mac-menu" title="WattBar">
+                <span id="wb-icon" aria-hidden="true"></span>
                 <span id="wb-watts">63.4W</span>
               </button>
-              <span id="mac-clock" style="opacity:.78;font-size:11.5px;">周三 11:20</span>
+              <span class="sys-icon" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.2 6.2a8.2 8.2 0 0111.6 0"/><path d="M4.6 8.8a4.9 4.9 0 016.8 0"/><path d="M7.1 11.4a1.4 1.4 0 011.8 0"/></svg>
+              </span>
+              <span class="mac-clock" id="mac-clock">周三 11:20</span>
             </div>
           </div>
 
-          <div id="hud-toast" class="hud-toast visible">
-            <span id="hud-dot" class="hud-dot"></span>
-            <span id="hud-text">USB-C 1 已接入 · 充电 63.4W</span>
+          <!-- Toast + Dropdown -->
+          <div class="stage-body">
+            <div id="hud-toast" class="hud-toast visible" role="status" aria-live="polite">
+              <span id="hud-dot" class="hud-toast-dot"></span>
+              <span id="hud-text">USB-C 1 已接入 · 63.4W</span>
+            </div>
+
+            <div id="mac-menu" class="mac-menu">
+              <div class="menu-head">
+                <span id="m-status">正在充电</span>
+                <span class="menu-head-pct" id="m-pct">68%</span>
+              </div>
+              <div class="menu-row">
+                <span data-i18n="rowSysLabel">整机输入</span>
+                <strong id="m-sys">63.4W · 20.0V</strong>
+              </div>
+              <div class="menu-row">
+                <span data-i18n="rowBattLabel">电池充入</span>
+                <strong id="m-batt">49.8W</strong>
+              </div>
+              <div class="menu-row">
+                <span data-i18n="rowRatedLabel">协商上限</span>
+                <strong id="m-rated">65.0W</strong>
+              </div>
+              <div class="menu-sep"></div>
+              <button type="button" class="menu-item" data-metric="systemInput">
+                <span class="menu-item-left">
+                  <span class="menu-check" data-check="systemInput"></span>
+                  <span data-i18n="metricSysShort">整机实时输入</span>
+                </span>
+                <span style="opacity:.52;font-variant-numeric:tabular-nums" id="mi-sys">63.4W</span>
+              </button>
+              <button type="button" class="menu-item" data-metric="batteryNet">
+                <span class="menu-item-left">
+                  <span class="menu-check" data-check="batteryNet"></span>
+                  <span data-i18n="metricBattShort">电池净充入</span>
+                </span>
+                <span style="opacity:.52;font-variant-numeric:tabular-nums" id="mi-batt">49.8W</span>
+              </button>
+              <button type="button" class="menu-item" data-metric="adapterRated">
+                <span class="menu-item-left">
+                  <span class="menu-check" data-check="adapterRated"></span>
+                  <span data-i18n="metricRatedShort">适配器协商上限</span>
+                </span>
+                <span style="opacity:.52;font-variant-numeric:tabular-nums" id="mi-rated">65.0W</span>
+              </button>
+            </div>
           </div>
 
-          <div id="mac-menu" class="mac-menu">
-            <div id="m-header" class="menu-info strong">正在充电 · 63.4W</div>
-            <div id="m-battery" class="menu-info">电池电量：68%</div>
-            <div id="m-sysin" class="menu-info">整机输入：63.4W (20.0V × 3.17A)</div>
-            <div id="m-battnet" class="menu-info">电池充入：49.8W</div>
-            <div id="m-rated" class="menu-info">协商上限：65.0W (20V / 3.25A)</div>
-            <div id="m-ports" class="menu-info">已接接口：USB-C 1</div>
-            <div id="m-event" class="menu-info">最近插拔：11:20:12 USB-C 1 已插入</div>
-            <div class="menu-sep"></div>
-            <button type="button" class="menu-btn" data-metric="systemInput">
-              <span><span class="check" data-check="systemInput">✓</span> <span data-i18n="metricSys">实时输入功率（整机）</span></span>
-            </button>
-            <button type="button" class="menu-btn" data-metric="batteryNet">
-              <span><span class="check" data-check="batteryNet"></span> <span data-i18n="metricBatt">电池净充入功率</span></span>
-            </button>
-            <button type="button" class="menu-btn" data-metric="adapterRated">
-              <span><span class="check" data-check="adapterRated"></span> <span data-i18n="metricRated">适配器协商功率</span></span>
-            </button>
-            <div class="menu-sep"></div>
-            <button type="button" id="open-about-menu" class="menu-btn">
-              <span data-i18n="menuAbout">关于 WattBar</span>
-              <span style="opacity:.45">↗</span>
-            </button>
+          <!-- Open Left Dramatic Numeric Readout -->
+          <div class="stage-readout" aria-hidden="true">
+            <div class="stage-readout-val" id="big-watts">63.4<span>W</span></div>
+            <div class="stage-readout-sub">
+              <span class="stage-readout-dot"></span>
+              <span id="big-sub">USB-C 1 · 20.0V × 3.17A</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Native Segmented Scenario Switcher -->
+      <div class="switcher-wrap">
+        <div class="segmented" role="tablist" aria-label="Charging scenarios">
+          <button type="button" role="tab" aria-selected="true" class="seg-btn active" data-scene="pd65">65W USB-C</button>
+          <button type="button" role="tab" aria-selected="false" class="seg-btn" data-scene="magsafe140">140W MagSafe</button>
+          <button type="button" role="tab" aria-selected="false" class="seg-btn" data-scene="full" data-i18n="scFull">已充满</button>
+          <button type="button" role="tab" aria-selected="false" class="seg-btn" data-scene="data" data-i18n="scData">数据线</button>
+          <button type="button" role="tab" aria-selected="false" class="seg-btn" data-scene="unplug" data-i18n="scUnplug">拔出</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Band 1: Three States -->
+    <section class="states-section container">
+      <div class="section-head">
+        <h2 data-i18n="statesTitle">平时安静，充电时才出现。</h2>
+      </div>
+      <div class="states-grid">
+        <div class="state-item">
+          <div class="mini-bar-wrap idle-bg">
+            <div class="mini-bar">
+              <span class="mini-pill">
+                <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M6 2h4v3h1v4a2 2 0 01-2 2h-.25v3.5h-1.5V11H7a2 2 0 01-2-2V5h1V2zm1.25 1.25V5h1.5V3.25h-1.5z"/></svg>
+              </span>
+              <span style="opacity:.65">11:20</span>
+            </div>
+          </div>
+          <div class="state-label">
+            <strong data-i18n="stIdle">未连接</strong>
+            <span data-i18n="stIdleSub">仅极简图标</span>
           </div>
         </div>
 
-        <div class="sim-controls">
-          <div class="sim-label">
-            <span data-i18n="simHint">在线模拟插拔场景（提示框固定显示在屏幕右侧）</span>
-            <span style="font-family:var(--mono)">IOKit · IOPort</span>
+        <div class="state-item">
+          <div class="mini-bar-wrap charging-bg">
+            <div class="mini-bar">
+              <span class="mini-pill active">
+                <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M9.5 1L3 9h4.4l-.9 6L13 7H8.6l.9-6z"/></svg>
+                63.4W
+              </span>
+              <span style="opacity:.65">11:20</span>
+            </div>
           </div>
-          <div class="pill-group" role="group">
-            <button type="button" class="pill-btn active" data-scene="pd65" data-i18n="scPd65">插入 65W USB-C</button>
-            <button type="button" class="pill-btn" data-scene="magsafe140" data-i18n="scMag140">插入 140W MagSafe</button>
-            <button type="button" class="pill-btn" data-scene="full" data-i18n="scFull">已充满</button>
-            <button type="button" class="pill-btn" data-scene="data" data-i18n="scData">接入非充电数据线</button>
-            <button type="button" class="pill-btn" data-scene="unplug" data-i18n="scUnplug">拔出线缆</button>
+          <div class="state-label">
+            <strong data-i18n="stCharge">充电中</strong>
+            <span data-i18n="stChargeSub">实时等宽功率</span>
+          </div>
+        </div>
+
+        <div class="state-item">
+          <div class="mini-bar-wrap">
+            <div class="mini-bar">
+              <span class="mini-pill">
+                <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 1.5a.75.75 0 011.5 0V4h3V1.5a.75.75 0 011.5 0V4h.75A1.25 1.25 0 0113 5.25V7a5 5 0 01-4.25 4.94V14.5a.75.75 0 01-1.5 0v-2.56A5 5 0 013 7V5.25A1.25 1.25 0 014.25 4H5V1.5z"/></svg>
+              </span>
+              <span style="opacity:.65">11:20</span>
+            </div>
+          </div>
+          <div class="state-label">
+            <strong data-i18n="stFull">已充满</strong>
+            <span data-i18n="stFullSub">收起瓦数</span>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="grid-3">
-      <article class="card">
-        <h2 data-i18n="f1Title">事件驱动 · 极低开销</h2>
-        <p data-i18n="f1Desc">直接通过 <code>IOServiceAddInterestNotification</code> 订阅内建 <code>IOPort</code> 与 <code>AppleSmartBattery</code>，未充电时零轮询，充电时按 2 秒平滑刷新。</p>
-      </article>
-      <article class="card">
-        <h2 data-i18n="f2Title">右侧防抖轻提示</h2>
-        <p data-i18n="f2Desc">插入 USB-C 充电线后自动等待约 1.4 秒让 PD 协商稳定，在屏幕右上角平滑滑入轻提示浮窗，不遮挡菜单栏中间区域。</p>
-      </article>
-      <article class="card">
-        <h2 data-i18n="f3Title">多语言与三种功率口径</h2>
-        <p data-i18n="f3Desc">内置中英双语（跟随系统或手动切换），同时读取整机输入、电池净充入与适配器 PD 协商上限，并配备原生 About 页面直达 GitHub。</p>
-      </article>
-    </section>
+    <!-- Band 2: Interactive Bento -->
+    <section class="bento-section container">
+      <div class="bento">
+        <div class="panel">
+          <div>
+            <h3 data-i18n="bentoMetricsTitle">三种功率口径</h3>
+            <p class="panel-sub" data-i18n="bentoMetricsSub">点击切换状态栏显示的数值。</p>
+          </div>
+          <div class="metric-list">
+            <button type="button" class="metric-row selected" data-metric="systemInput">
+              <div class="metric-top">
+                <span class="metric-name"><span class="metric-badge"></span><span data-i18n="bmSys">整机实时输入</span></span>
+                <span class="metric-val" id="bm-sys-val">63.4W</span>
+              </div>
+              <div class="metric-bar-track"><div class="metric-bar-fill" id="bm-sys-bar" style="width:97%"></div></div>
+            </button>
+            <button type="button" class="metric-row" data-metric="batteryNet">
+              <div class="metric-top">
+                <span class="metric-name"><span class="metric-badge"></span><span data-i18n="bmBatt">电池净充入</span></span>
+                <span class="metric-val" id="bm-batt-val">49.8W</span>
+              </div>
+              <div class="metric-bar-track"><div class="metric-bar-fill" id="bm-batt-bar" style="width:77%"></div></div>
+            </button>
+            <button type="button" class="metric-row" data-metric="adapterRated">
+              <div class="metric-top">
+                <span class="metric-name"><span class="metric-badge"></span><span data-i18n="bmRated">适配器协商上限</span></span>
+                <span class="metric-val" id="bm-rated-val">65.0W</span>
+              </div>
+              <div class="metric-bar-track"><div class="metric-bar-fill" id="bm-rated-bar" style="width:100%"></div></div>
+            </button>
+          </div>
+        </div>
 
-    <section class="install-grid">
-      <div class="card">
-        <h2 data-i18n="installTitle">安装或本地源码编译</h2>
-        <p data-i18n="installDesc">下载解压后将 <code>WattBar.app</code> 拖入「应用程序」即可运行（未公证开源软件首次打开右键 → 打开，或执行 <code>xattr -cr /Applications/WattBar.app</code>）。也可直接本地编译：</p>
-        <pre><code>git clone https://github.com/holynova/wattbar.git
-cd wattbar && ./build.sh
-open build/WattBar.app</code></pre>
-      </div>
-      <div class="card">
-        <h2 data-i18n="limitsTitle">已知硬件边界</h2>
-        <ul class="limits">
-          <li data-i18n="limit1">另一端悬空的“空线”无电信号，macOS 无法检测；接入电源、扩展坞或外设即可触发。</li>
-          <li data-i18n="limit2">无内置电池的台式 Mac（如 Mac mini）菜单中内置「模拟线缆插入充电（预览）」模式。</li>
-        </ul>
-      </div>
-    </section>
-
-    <footer>
-      <span>WattBar v1.1.0 · MIT License · Swift / AppKit / IOKit</span>
-      <span>
-        <a href="https://github.com/holynova/wattbar" target="_blank" rel="noopener">GitHub Repository</a>
-        ·
-        <a href="https://github.com/holynova/wattbar/releases" target="_blank" rel="noopener">Releases</a>
-        ·
-        <a href="https://xiaosang.cc/" target="_blank" rel="noopener">xiaosang.cc</a>
-      </span>
-    </footer>
-  </div>
-
-  <!-- About Modal -->
-  <div id="about-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="about-title">
-    <div class="about-modal">
-      <button type="button" id="close-about" class="modal-close" aria-label="Close">×</button>
-      <img class="about-icon" src="./favicon.svg" alt="WattBar App Icon" />
-      <h3 id="about-title">WattBar</h3>
-      <div class="about-ver">v1.1.0 (2)</div>
-      <p class="about-desc" data-i18n="aboutSubtitle">极简原生 macOS 菜单栏线缆检测与充电功率显示工具</p>
-      <p class="about-meta" data-i18n="aboutMeta">纯 Swift + AppKit + IOKit · 零依赖 · MIT 开源协议</p>
-      <div class="about-actions">
-        <a class="btn btn-primary" href="https://github.com/holynova/wattbar" target="_blank" rel="noopener" data-i18n="aboutGitHub">访问 GitHub 仓库</a>
-        <div class="about-sub-row">
-          <a class="btn btn-secondary" href="https://github.com/holynova/wattbar/releases" target="_blank" rel="noopener" data-i18n="aboutReleases">Releases</a>
-          <a class="btn btn-secondary" href="https://xiaosang.cc/" target="_blank" rel="noopener" data-i18n="navPortfolio">作品集</a>
+        <div class="panel">
+          <div>
+            <h3 data-i18n="bentoToastTitle">右上角轻提示</h3>
+            <p class="panel-sub" data-i18n="bentoToastSub">约 1.4 秒防抖，等 PD 握手稳定后滑入。</p>
+          </div>
+          <div class="toast-stage">
+            <div class="toast-stage-bar">
+              <span class="toast-bar-watts"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M9.5 1L3 9h4.4l-.9 6L13 7H8.6l.9-6z"/></svg>63.4W</span>
+              <span>11:20</span>
+            </div>
+            <div class="toast-demo-pill" id="toast-demo">
+              <span class="hud-toast-dot"></span>
+              <span id="toast-demo-text">USB-C 1 已接入 · 63.4W</span>
+            </div>
+            <div class="toast-stage-foot">
+              <span class="toast-timer" id="toast-timer-lbl">PD · 1.4s</span>
+              <button type="button" class="replay-btn" id="replay-toast">
+                <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 101.6-3.9L2.5 5.7"/><path d="M2.5 2.5v3.2h3.2"/></svg>
+                <span data-i18n="replay">重播</span>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
-      <div class="about-foot">© 2026 holynova · github.com/holynova/wattbar</div>
+    </section>
+
+    <!-- Band 3: Crisp Architectural Specs -->
+    <section class="specs-section container" aria-label="Specifications">
+      <div class="specs-row">
+        <div class="spec">
+          <div class="spec-num">349 KB</div>
+          <div class="spec-lbl" data-i18n="sp1">纯 Swift 原生</div>
+        </div>
+        <div class="spec">
+          <div class="spec-num">0% CPU</div>
+          <div class="spec-lbl" data-i18n="sp2">待机事件驱动</div>
+        </div>
+        <div class="spec">
+          <div class="spec-num">macOS 13+</div>
+          <div class="spec-lbl" data-i18n="sp3">Apple Silicon &amp; Intel</div>
+        </div>
+        <div class="spec">
+          <div class="spec-num" data-i18n="sp4Num">中 / EN</div>
+          <div class="spec-lbl" data-i18n="sp4">双语 · 开机自启</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Closing Download Finale -->
+    <section class="container">
+      <div class="finale">
+        <img class="finale-icon" src="./app-icon.png" alt="WattBar" width="68" height="68" />
+        <h2 data-i18n="finaleTitle">插上就能用。</h2>
+        <p class="finale-sub" data-i18n="finaleSub">开源免费 · 零依赖 · 通用版</p>
+        <div class="finale-cta-stack">
+          <a class="btn-download-light" href="https://github.com/holynova/wattbar/releases/download/v1.1.0/WattBar-1.1.0-macos-universal.zip" data-umami-event="download-finale">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5"/>
+              <path d="M5 19h14"/>
+            </svg>
+            <span data-i18n="finaleBtn">下载 WattBar v1.1.0</span>
+          </a>
+          <div class="finale-links">
+            <a href="https://github.com/holynova/wattbar" target="_blank" rel="noopener" data-i18n="linkSource">查看源码</a>
+            <span>·</span>
+            <a href="https://github.com/holynova/wattbar/releases" target="_blank" rel="noopener">Releases</a>
+          </div>
+        </div>
+
+        <details class="install-details">
+          <summary><span class="chev">▸</span> <span data-i18n="installToggle">安装提示与本地编译</span></summary>
+          <div class="install-box">
+            <p data-i18n="installTip">解压后拖入「应用程序」即可。未公证开源应用首次打开请右键 → 打开，或运行：</p>
+            <div class="code-row">
+              <pre><code>xattr -cr /Applications/WattBar.app</code></pre>
+              <button type="button" class="copy-btn" data-copy="xattr -cr /Applications/WattBar.app" data-i18n="copy">复制</button>
+            </div>
+            <p style="margin-top:12px" data-i18n="buildTip">本地源码编译（仅需 Xcode Command Line Tools）：</p>
+            <div class="code-row">
+              <pre><code>git clone https://github.com/holynova/wattbar.git && cd wattbar && ./build.sh</code></pre>
+              <button type="button" class="copy-btn" data-copy="git clone https://github.com/holynova/wattbar.git && cd wattbar && ./build.sh" data-i18n="copy">复制</button>
+            </div>
+          </div>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container footer">
+    <span>WattBar v1.1.0 · MIT License</span>
+    <div class="footer-links">
+      <a href="https://github.com/holynova/wattbar" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://github.com/holynova/wattbar/releases" target="_blank" rel="noopener">Releases</a>
+      <a href="https://xiaosang.cc/" target="_blank" rel="noopener" data-i18n="navPortfolio">作品集</a>
     </div>
-  </div>
+  </footer>
 
   <script>
     const ICONS = {
       bolt: '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M9.5 1L3 9h4.4l-.9 6L13 7H8.6l.9-6z"/></svg>',
       plug: '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M5 1.5a.75.75 0 011.5 0V4h3V1.5a.75.75 0 011.5 0V4h.75A1.25 1.25 0 0113 5.25V7a5 5 0 01-4.25 4.94V14.5a.75.75 0 01-1.5 0v-2.56A5 5 0 013 7V5.25A1.25 1.25 0 014.25 4H5V1.5z"/></svg>',
-      cable: '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M6 2h4v3h1v4a2 2 0 01-2 2h-.25v3.5h-1.5V11H7a2 2 0 01-2-2V5h1V2zm1.25 1.25V5h1.5V3.25h-1.5z"/></svg>'
+      cable: '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M6 2h4v3h1v4a2 2 0 01-2 2h-.25v3.5h-1.5V11H7a2 2 0 01-2-2V5h1V2zm1.25 1.25V5h1.5V3.25h-1.5z"/></svg>',
+      check: '<svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3.2L13 4.8"/></svg>'
     };
 
     const COPY = {
       zh: {
-        title: 'WattBar · 极简 macOS 充电功率状态栏小工具',
-        heroHtml: '插上线缆，<br />菜单栏立刻显示 <span class="accent-word">63.4W</span>',
-        navAbout: '关于',
-        navPortfolio: '作品集',
-        heroDesc: 'WattBar 是一个极小、零依赖的原生 macOS 菜单栏工具。通过 IOKit 监听内建 USB-C / MagSafe 接口与电源遥测：平时静默驻留极简图标，检测到线缆插入并开始充电时，即刻显示实时充电功率并在屏幕右侧弹出轻提示。',
-        ctaDownload: '下载 macOS 通用版 (v1.1.0)',
-        ctaSource: '查看源码',
-        spec1: '原生零依赖通用版',
-        spec2: '待机事件驱动零轮询',
-        spec3: '多语言 & macOS 13+',
+        title: 'WattBar · 极简 macOS 充电功率菜单栏工具',
+        langBtn: 'EN',
+        navDownload: '下载',
+        heroTitle: '插上线缆，<br />功率一眼看见。',
+        heroSub: '极简原生 macOS 菜单栏充电功率工具。',
+        ctaDownload: '下载 WattBar',
+        heroArch: 'Apple Silicon & Intel',
         menuFile: '文件',
         menuEdit: '编辑',
+        menuView: '显示',
         clock: '周三 11:20',
-        metricSys: '实时输入功率（整机）',
-        metricBatt: '电池净充入功率',
-        metricRated: '适配器协商功率',
-        menuAbout: '关于 WattBar',
-        simHint: '在线模拟插拔场景（提示框固定显示在屏幕右侧）',
-        scPd65: '插入 65W USB-C',
-        scMag140: '插入 140W MagSafe',
+        rowSysLabel: '整机输入',
+        rowBattLabel: '电池充入',
+        rowRatedLabel: '协商上限',
+        metricSysShort: '整机实时输入',
+        metricBattShort: '电池净充入',
+        metricRatedShort: '适配器协商上限',
         scFull: '已充满',
-        scData: '接入非充电数据线',
-        scUnplug: '拔出线缆',
-        f1Title: '事件驱动 · 极低开销',
-        f1Desc: '直接通过 <code>IOServiceAddInterestNotification</code> 订阅内建 <code>IOPort</code> 与 <code>AppleSmartBattery</code>，未充电时零轮询，充电时按 2 秒平滑刷新。',
-        f2Title: '右侧防抖轻提示',
-        f2Desc: '插入 USB-C 充电线后自动等待约 1.4 秒让 PD 协商稳定，在屏幕右上角平滑滑入轻提示浮窗，不遮挡菜单栏中间区域。',
-        f3Title: '多语言与三种功率口径',
-        f3Desc: '内置中英双语（跟随系统或手动切换），同时读取整机输入、电池净充入与适配器 PD 协商上限，并配备原生 About 页面直达 GitHub。',
-        installTitle: '安装或本地源码编译',
-        installDesc: '下载解压后将 <code>WattBar.app</code> 拖入「应用程序」即可运行（未公证开源软件首次打开右键 → 打开，或执行 <code>xattr -cr /Applications/WattBar.app</code>）。也可直接本地编译：',
-        limitsTitle: '已知硬件边界',
-        limit1: '另一端悬空的“空线”无电信号，macOS 无法检测；接入电源、扩展坞或外设即可触发。',
-        limit2: '无内置电池的台式 Mac（如 Mac mini）菜单中内置「模拟线缆插入充电（预览）」模式。',
-        aboutSubtitle: '极简原生 macOS 菜单栏线缆检测与充电功率显示工具',
-        aboutMeta: '纯 Swift + AppKit + IOKit · 零依赖 · MIT 开源协议',
-        aboutGitHub: '访问 GitHub 仓库',
-        aboutReleases: '查看 Releases',
-        langBtn: 'English'
+        scData: '数据线',
+        scUnplug: '拔出',
+        statesTitle: '平时安静，充电时才出现。',
+        stIdle: '未连接',
+        stIdleSub: '仅极简图标',
+        stCharge: '充电中',
+        stChargeSub: '实时等宽功率',
+        stFull: '已充满',
+        stFullSub: '收起瓦数',
+        bentoMetricsTitle: '三种功率口径',
+        bentoMetricsSub: '点击切换状态栏显示的数值。',
+        bmSys: '整机实时输入',
+        bmBatt: '电池净充入',
+        bmRated: '适配器协商上限',
+        bentoToastTitle: '右上角轻提示',
+        bentoToastSub: '约 1.4 秒防抖，等 PD 握手稳定后滑入。',
+        replay: '重播',
+        toastDemoText: 'USB-C 1 已接入 · 63.4W',
+        sp1: '纯 Swift 原生',
+        sp2: '待机事件驱动',
+        sp3: 'Apple Silicon & Intel',
+        sp4Num: '中 / EN',
+        sp4: '双语 · 开机自启',
+        finaleTitle: '插上就能用。',
+        finaleSub: '开源免费 · 零依赖 · 通用版',
+        finaleBtn: '下载 WattBar v1.1.0',
+        linkSource: '查看源码',
+        installToggle: '安装提示与本地编译',
+        installTip: '解压后拖入「应用程序」即可。未公证开源应用首次打开请右键 → 打开，或运行：',
+        buildTip: '本地源码编译（仅需 Xcode Command Line Tools）：',
+        copy: '复制',
+        copied: '已复制',
+        navPortfolio: '作品集'
       },
       en: {
-        title: 'WattBar · Tiny Native macOS Charging Wattage Menu Bar Utility',
-        heroHtml: 'Plug in a cable.<br />See <span class="accent-word">63.4W</span> live in your menu bar.',
-        navAbout: 'About',
-        navPortfolio: 'Portfolio',
-        heroDesc: 'WattBar is an ultra-tiny, zero-dependency native macOS menu bar app powered by Swift and IOKit. It sits quietly when idle, detects built-in USB-C / MagSafe cable insertions, shows live charging wattage, and slides in a clean top-right HUD toast.',
-        ctaDownload: 'Download macOS Universal (v1.1.0)',
-        ctaSource: 'View Source',
-        spec1: 'Zero-dep universal app',
-        spec2: 'Event-driven, 0% idle poll',
-        spec3: 'Bilingual & macOS 13+',
+        title: 'WattBar · Tiny Native macOS Menu Bar Wattage Monitor',
+        langBtn: '中文',
+        navDownload: 'Download',
+        heroTitle: 'Plug in.<br />See every watt.',
+        heroSub: 'A tiny native macOS menu bar wattage monitor.',
+        ctaDownload: 'Download WattBar',
+        heroArch: 'Apple Silicon & Intel',
         menuFile: 'File',
         menuEdit: 'Edit',
+        menuView: 'View',
         clock: 'Wed 11:20',
-        metricSys: 'System Input Power',
-        metricBatt: 'Battery Net Charge',
-        metricRated: 'Adapter Rated Power',
-        menuAbout: 'About WattBar',
-        simHint: 'Interactive cable simulation (HUD toast anchored top-right)',
-        scPd65: 'Plug 65W USB-C',
-        scMag140: 'Plug 140W MagSafe',
-        scFull: 'Fully Charged',
-        scData: 'Data Cable Only',
-        scUnplug: 'Unplug Cable',
-        f1Title: 'Event-Driven & Tiny',
-        f1Desc: 'Subscribes directly to built-in <code>IOPort</code> and <code>AppleSmartBattery</code> via <code>IOServiceAddInterestNotification</code> with zero polling when unplugged.',
-        f2Title: 'Top-Right PD-Debounced Toast',
-        f2Desc: 'Waits ~1.4s for USB-C PD negotiation to settle, then slides in a sleek HUD pill at the top-right edge of the screen without cluttering your menu bar.',
-        f3Title: 'Bilingual & Three Power Metrics',
-        f3Desc: 'Switch between Chinese, English, or System Default, inspect System Input / Battery Net / PD Rated power, and open the native About dialog straight to GitHub.',
-        installTitle: 'Install or Build Locally',
-        installDesc: 'Unzip and drag <code>WattBar.app</code> into <code>/Applications</code> (for unsigned open-source builds, right-click → Open or run <code>xattr -cr /Applications/WattBar.app</code>). Or build in 1 second:',
-        limitsTitle: 'Hardware Notes',
-        limit1: 'macOS cannot sense an unterminated empty cable; attaching a charger, hub, or peripheral triggers detection.',
-        limit2: 'Includes a built-in Simulated Charging Preview for battery-less desktop Macs (Mac mini / Mac Studio).',
-        aboutSubtitle: 'Tiny native macOS menu bar cable & charging wattage monitor',
-        aboutMeta: 'Pure Swift + AppKit + IOKit · Zero Dependencies · MIT License',
-        aboutGitHub: 'Open GitHub Repository',
-        aboutReleases: 'Releases',
-        langBtn: '中文'
+        rowSysLabel: 'System Input',
+        rowBattLabel: 'Battery Net',
+        rowRatedLabel: 'Adapter Rated',
+        metricSysShort: 'System Input',
+        metricBattShort: 'Battery Net Charge',
+        metricRatedShort: 'Adapter Rated Power',
+        scFull: 'Full',
+        scData: 'Data Cable',
+        scUnplug: 'Unplug',
+        statesTitle: 'Quiet when idle. Clear when charging.',
+        stIdle: 'Idle',
+        stIdleSub: 'Minimal icon',
+        stCharge: 'Charging',
+        stChargeSub: 'Live tabular watts',
+        stFull: 'Full',
+        stFullSub: 'Watts tucked away',
+        bentoMetricsTitle: 'Three power metrics',
+        bentoMetricsSub: 'Click any row to switch the menu bar readout.',
+        bmSys: 'System Input',
+        bmBatt: 'Battery Net Charge',
+        bmRated: 'Adapter Rated Power',
+        bentoToastTitle: 'Quiet top-right toast',
+        bentoToastSub: 'Waits ~1.4s for PD negotiation, then slides in.',
+        replay: 'Replay',
+        toastDemoText: 'USB-C 1 Connected · 63.4W',
+        sp1: 'Pure Swift binary',
+        sp2: 'Event-driven idle',
+        sp3: 'Apple Silicon & Intel',
+        sp4Num: 'EN / 中',
+        sp4: 'Bilingual · Login item',
+        finaleTitle: 'Ready in seconds.',
+        finaleSub: 'Open source · Free · Universal',
+        finaleBtn: 'Download WattBar v1.1.0',
+        linkSource: 'View Source',
+        installToggle: 'Install note & build from source',
+        installTip: 'Unzip and drag to /Applications. For unsigned open-source builds, right-click → Open or run:',
+        buildTip: 'Build locally (Xcode Command Line Tools only):',
+        copy: 'Copy',
+        copied: 'Copied',
+        navPortfolio: 'Portfolio'
       }
     };
 
     const SCENES = {
       pd65: {
-        charging: true, full: false, pct: 68,
-        systemInput: 63.4, sysDetail: '20.0V × 3.17A',
-        batteryNet: 49.8, adapterRated: 65.0, ratedDetail: '20V / 3.25A',
-        ports: { zh: 'USB-C 1', en: 'USB-C 1' },
-        event: { zh: 'USB-C 1 已插入', en: 'USB-C 1 plugged in' },
-        toast: (w, l) => l === 'zh' ? `USB-C 1 已接入 · 充电 ${w}` : `USB-C 1 Connected · Charging ${w}`,
-        toastCharging: true
+        state: 'charging', charging: true, full: false, pct: 68,
+        systemInput: 63.4, voltage: '20.0V', current: '3.17A',
+        batteryNet: 49.8, adapterRated: 65.0,
+        port: 'USB-C 1',
+        toast: (w, l) => l === 'zh' ? `USB-C 1 已接入 · ${w}` : `USB-C 1 Connected · ${w}`
       },
       magsafe140: {
-        charging: true, full: false, pct: 41,
-        systemInput: 136.0, sysDetail: '28.0V × 4.86A',
-        batteryNet: 112.0, adapterRated: 140.0, ratedDetail: '28V / 5.00A',
-        ports: { zh: 'MagSafe 3', en: 'MagSafe 3' },
-        event: { zh: 'MagSafe 3 已插入', en: 'MagSafe 3 plugged in' },
-        toast: (w, l) => l === 'zh' ? `MagSafe 3 已接入 · 充电 ${w}` : `MagSafe 3 Connected · Charging ${w}`,
-        toastCharging: true
+        state: 'boost', charging: true, full: false, pct: 41,
+        systemInput: 136.0, voltage: '28.0V', current: '4.86A',
+        batteryNet: 112.0, adapterRated: 140.0,
+        port: 'MagSafe 3',
+        toast: (w, l) => l === 'zh' ? `MagSafe 3 已接入 · ${w}` : `MagSafe 3 Connected · ${w}`
       },
       full: {
-        charging: false, full: true, pct: 100,
-        systemInput: 14.2, sysDetail: '20.0V × 0.71A',
-        batteryNet: 0, adapterRated: 65.0, ratedDetail: '20V / 3.25A',
-        ports: { zh: 'USB-C 1', en: 'USB-C 1' },
-        event: { zh: 'USB-C 1 已插入', en: 'USB-C 1 plugged in' },
-        toast: (_, l) => l === 'zh' ? 'USB-C 1 已接入 · 电池已充满' : 'USB-C 1 Connected · Fully Charged',
-        toastCharging: false
+        state: 'full', charging: false, full: true, pct: 100,
+        systemInput: 14.2, voltage: '20.0V', current: '0.71A',
+        batteryNet: 0, adapterRated: 65.0,
+        port: 'USB-C 1',
+        toast: (_, l) => l === 'zh' ? 'USB-C 1 已接入 · 已充满' : 'USB-C 1 Connected · Full'
       },
       data: {
-        charging: false, full: false, pct: 74,
-        systemInput: 0, sysDetail: '',
-        batteryNet: -11.4, adapterRated: 0, ratedDetail: '',
-        ports: { zh: 'USB-C 2 (外接设备)', en: 'USB-C 2 (Peripheral)' },
-        event: { zh: 'USB-C 2 已插入', en: 'USB-C 2 plugged in' },
-        toast: (_, l) => l === 'zh' ? 'USB-C 2 已接入 · 未充电' : 'USB-C 2 Connected · Not Charging',
-        toastCharging: false
+        state: 'idle', charging: false, full: false, pct: 74,
+        systemInput: 0, voltage: '', current: '',
+        batteryNet: -11.4, adapterRated: 0,
+        port: 'USB-C 2',
+        toast: (_, l) => l === 'zh' ? 'USB-C 2 已接入 · 未充电' : 'USB-C 2 Connected · Not Charging'
       },
       unplug: {
-        charging: false, full: false, pct: 74,
-        systemInput: 0, sysDetail: '',
-        batteryNet: -10.8, adapterRated: 0, ratedDetail: '',
-        ports: { zh: '无', en: 'None' },
-        event: { zh: 'USB-C 1 已拔出', en: 'USB-C 1 unplugged' },
-        toast: null,
-        toastCharging: false
+        state: 'idle', charging: false, full: false, pct: 74,
+        systemInput: 0, voltage: '', current: '',
+        batteryNet: -10.8, adapterRated: 0,
+        port: '',
+        toast: null
       }
     };
 
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let lang = localStorage.getItem('wattbar-lang') || ((navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en');
     let currentScene = 'pd65';
     let currentMetric = 'systemInput';
+    let displayedBigWatts = 63.4;
+    let animFrame = null;
     let toastTimer = null;
+    let replayTimer = null;
 
     function fmtW(w) {
       return w >= 100 ? `${Math.round(w)}W` : `${w.toFixed(1)}W`;
+    }
+
+    function fmtNum(w) {
+      return w >= 100 ? `${Math.round(w)}` : `${w.toFixed(1)}`;
+    }
+
+    function animateBigWatts(target, active) {
+      const el = document.getElementById('big-watts');
+      if (animFrame) cancelAnimationFrame(animFrame);
+      if (!active) {
+        displayedBigWatts = 0;
+        el.innerHTML = `${SCENES[currentScene].pct}<span>%</span>`;
+        return;
+      }
+      if (reduceMotion) {
+        displayedBigWatts = target;
+        el.innerHTML = `${fmtNum(target)}<span>W</span>`;
+        return;
+      }
+      const start = displayedBigWatts || target * 0.65;
+      const startTime = performance.now();
+      const duration = 360;
+      const tick = (now) => {
+        const t = Math.min(1, (now - startTime) / duration);
+        const eased = 1 - Math.pow(1 - t, 3);
+        const cur = start + (target - start) * eased;
+        displayedBigWatts = cur;
+        el.innerHTML = `${fmtNum(cur)}<span>W</span>`;
+        if (t < 1) {
+          animFrame = requestAnimationFrame(tick);
+        } else {
+          displayedBigWatts = target;
+          el.innerHTML = `${fmtNum(target)}<span>W</span>`;
+        }
+      };
+      animFrame = requestAnimationFrame(tick);
     }
 
     function applyLanguage() {
       const c = COPY[lang];
       document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
       document.title = c.title;
-      document.getElementById('hero-title').innerHTML = c.heroHtml;
-      document.getElementById('mac-clock').textContent = c.clock;
       document.getElementById('lang-toggle').textContent = c.langBtn;
+      document.getElementById('hero-title').innerHTML = c.heroTitle;
+      document.getElementById('mac-clock').textContent = c.clock;
+      document.getElementById('toast-demo-text').textContent = c.toastDemoText;
       document.querySelectorAll('[data-i18n]').forEach((el) => {
         const key = el.dataset.i18n;
-        if (c[key] !== undefined) el.innerHTML = c[key];
+        if (c[key] !== undefined) el.textContent = c[key];
       });
       render(false);
     }
 
     function render(showToast) {
       const s = SCENES[currentScene];
-      const watts = s.charging ? fmtW(s[currentMetric]) : null;
       const isZh = lang === 'zh';
+      const activeVal = s[currentMetric];
+      const wattsText = s.charging ? fmtW(activeVal) : '';
 
-      const btn = document.getElementById('wb-btn');
+      document.getElementById('display-screen').dataset.state = s.state;
+
+      // Menu bar pill
+      const pill = document.getElementById('wb-pill');
       const iconEl = document.getElementById('wb-icon');
       const wattsEl = document.getElementById('wb-watts');
-
-      btn.classList.toggle('charging', s.charging);
+      pill.classList.toggle('charging', s.charging);
       if (s.charging) {
         iconEl.innerHTML = ICONS.bolt;
-        wattsEl.textContent = watts;
+        wattsEl.textContent = wattsText;
       } else if (s.full) {
         iconEl.innerHTML = ICONS.plug;
         wattsEl.textContent = '';
@@ -936,43 +2085,75 @@ open build/WattBar.app</code></pre>
         wattsEl.textContent = '';
       }
 
-      document.getElementById('m-header').textContent = s.charging
-        ? (isZh ? `正在充电 · ${watts}` : `Charging · ${watts}`)
-        : (s.full
-          ? (isZh ? '已接电源 · 电池已充满' : 'Power Connected · Fully Charged')
-          : (isZh ? '使用电池供电 · 未在充电' : 'On Battery · Unplugged'));
-      document.getElementById('m-battery').textContent = isZh ? `电池电量：${s.pct}%` : `Battery: ${s.pct}%`;
-      document.getElementById('m-sysin').textContent = s.systemInput > 0
-        ? (isZh ? `整机输入：${fmtW(s.systemInput)} (${s.sysDetail})` : `System Input: ${fmtW(s.systemInput)} (${s.sysDetail})`)
-        : (isZh ? '整机输入：0.0W' : 'System Input: 0.0W');
-      document.getElementById('m-battnet').textContent = s.batteryNet >= 0
-        ? (isZh ? `电池充入：${fmtW(s.batteryNet)}` : `Battery Charge: ${fmtW(s.batteryNet)}`)
-        : (isZh ? `电池放电：${fmtW(Math.abs(s.batteryNet))}` : `Battery Discharge: ${fmtW(Math.abs(s.batteryNet))}`);
-      document.getElementById('m-rated').textContent = s.adapterRated > 0
-        ? (isZh ? `协商上限：${fmtW(s.adapterRated)} (${s.ratedDetail})` : `Adapter Rated: ${fmtW(s.adapterRated)} (${s.ratedDetail})`)
-        : (isZh ? '协商上限：未接充电器' : 'Adapter Rated: None');
-      document.getElementById('m-ports').textContent = isZh ? `已接接口：${s.ports.zh}` : `Active Ports: ${s.ports.en}`;
-      document.getElementById('m-event').textContent = isZh ? `最近插拔：11:20:12 ${s.event.zh}` : `Last Event: 11:20:12 ${s.event.en}`;
+      // Open left big display readout
+      animateBigWatts(activeVal, s.charging);
+      const subEl = document.getElementById('big-sub');
+      if (s.charging) {
+        subEl.textContent = `${s.port} · ${s.voltage} × ${s.current}`;
+      } else if (s.full) {
+        subEl.textContent = isZh ? `${s.port} · 已充满` : `${s.port} · Fully Charged`;
+      } else if (s.port) {
+        subEl.textContent = isZh ? `${s.port} · 未在充电` : `${s.port} · Not Charging`;
+      } else {
+        subEl.textContent = isZh ? '电池供电' : 'On Battery';
+      }
+
+      // Dropdown menu
+      document.getElementById('m-status').textContent = s.charging
+        ? (isZh ? `正在充电 · ${wattsText}` : `Charging · ${wattsText}`)
+        : (s.full ? (isZh ? '已充满' : 'Fully Charged') : (isZh ? '未充电' : 'On Battery'));
+      document.getElementById('m-pct').textContent = `${s.pct}%`;
+      document.getElementById('m-sys').textContent = s.systemInput > 0 ? `${fmtW(s.systemInput)} · ${s.voltage}` : '0.0W';
+      document.getElementById('m-batt').textContent = s.batteryNet >= 0 ? fmtW(s.batteryNet) : `-${fmtW(Math.abs(s.batteryNet))}`;
+      document.getElementById('m-rated').textContent = s.adapterRated > 0 ? fmtW(s.adapterRated) : (isZh ? '未接入' : 'None');
+
+      document.getElementById('mi-sys').textContent = s.systemInput > 0 ? fmtW(s.systemInput) : '—';
+      document.getElementById('mi-batt').textContent = s.batteryNet > 0 ? fmtW(s.batteryNet) : '—';
+      document.getElementById('mi-rated').textContent = s.adapterRated > 0 ? fmtW(s.adapterRated) : '—';
 
       document.querySelectorAll('[data-check]').forEach((el) => {
-        el.textContent = el.dataset.check === currentMetric ? '✓' : '';
+        el.innerHTML = el.dataset.check === currentMetric ? ICONS.check : '';
       });
 
-      const toastEl = document.getElementById('hud-toast');
-      if (s.toast && (showToast || toastEl.classList.contains('visible'))) {
-        document.getElementById('hud-text').textContent = s.toast(watts, lang);
-        document.getElementById('hud-dot').classList.toggle('idle', !s.toastCharging);
+      // Sync bento metric bars
+      document.querySelectorAll('.metric-row').forEach((row) => {
+        row.classList.toggle('selected', row.dataset.metric === currentMetric);
+      });
+      const maxScale = s.adapterRated > 0 ? s.adapterRated : 65;
+      const sysVal = Math.max(0, s.systemInput);
+      const battVal = Math.max(0, s.batteryNet);
+      const ratedVal = Math.max(0, s.adapterRated);
+      document.getElementById('bm-sys-val').textContent = sysVal > 0 ? fmtW(sysVal) : '0.0W';
+      document.getElementById('bm-batt-val').textContent = battVal > 0 ? fmtW(battVal) : (s.batteryNet < 0 ? `-${fmtW(Math.abs(s.batteryNet))}` : '0.0W');
+      document.getElementById('bm-rated-val').textContent = ratedVal > 0 ? fmtW(ratedVal) : '—';
+      document.getElementById('bm-sys-bar').style.width = `${sysVal > 0 ? Math.max(8, Math.min(100, (sysVal / maxScale) * 100)) : 0}%`;
+      document.getElementById('bm-batt-bar').style.width = `${battVal > 0 ? Math.max(8, Math.min(100, (battVal / maxScale) * 100)) : 0}%`;
+      document.getElementById('bm-rated-bar').style.width = `${ratedVal > 0 ? 100 : 0}%`;
+
+      // HUD Toast
+      const toast = document.getElementById('hud-toast');
+      const dot = document.getElementById('hud-dot');
+      if (s.toast) {
+        document.getElementById('hud-text').textContent = s.toast(wattsText, lang);
+        dot.classList.toggle('idle', !s.charging && !s.full);
+        dot.classList.toggle('full', s.full);
         if (showToast) {
-          toastEl.classList.remove('visible');
-          void toastEl.offsetWidth;
-          toastEl.classList.add('visible');
+          toast.classList.remove('visible');
+          void toast.offsetWidth;
+          toast.classList.add('visible');
           clearTimeout(toastTimer);
-          toastTimer = setTimeout(() => toastEl.classList.remove('visible'), 3600);
+          toastTimer = setTimeout(() => toast.classList.remove('visible'), 4200);
         }
       } else if (showToast) {
-        toastEl.classList.remove('visible');
+        clearTimeout(toastTimer);
+        toast.classList.remove('visible');
       }
     }
+
+    // Events
+    window.addEventListener('scroll', () => {
+      document.getElementById('topbar').classList.toggle('scrolled', window.scrollY > 12);
+    }, { passive: true });
 
     document.getElementById('lang-toggle').addEventListener('click', () => {
       lang = lang === 'zh' ? 'en' : 'zh';
@@ -980,19 +2161,21 @@ open build/WattBar.app</code></pre>
       applyLanguage();
     });
 
-    const backdrop = document.getElementById('about-backdrop');
-    const openAbout = () => backdrop.classList.add('open');
-    const closeAbout = () => backdrop.classList.remove('open');
-    document.getElementById('open-about-nav').addEventListener('click', openAbout);
-    document.getElementById('open-about-menu').addEventListener('click', openAbout);
-    document.getElementById('close-about').addEventListener('click', closeAbout);
-    backdrop.addEventListener('click', (e) => { if (e.target === backdrop) closeAbout(); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAbout(); });
+    document.getElementById('wb-pill').addEventListener('click', () => {
+      const menu = document.getElementById('mac-menu');
+      const pill = document.getElementById('wb-pill');
+      const isClosed = menu.classList.toggle('closed');
+      pill.setAttribute('aria-expanded', String(!isClosed));
+    });
 
     document.querySelectorAll('[data-scene]').forEach((btn) => {
       btn.addEventListener('click', () => {
         currentScene = btn.dataset.scene;
-        document.querySelectorAll('[data-scene]').forEach((b) => b.classList.toggle('active', b === btn));
+        document.querySelectorAll('[data-scene]').forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-selected', String(active));
+        });
         render(true);
       });
     });
@@ -1001,6 +2184,29 @@ open build/WattBar.app</code></pre>
       btn.addEventListener('click', () => {
         currentMetric = btn.dataset.metric;
         render(false);
+      });
+    });
+
+    document.getElementById('replay-toast').addEventListener('click', () => {
+      const demo = document.getElementById('toast-demo');
+      const lbl = document.getElementById('toast-timer-lbl');
+      clearTimeout(replayTimer);
+      demo.classList.add('out');
+      lbl.textContent = lang === 'zh' ? '等待 PD 稳定…' : 'Settling PD…';
+      replayTimer = setTimeout(() => {
+        demo.classList.remove('out');
+        lbl.textContent = 'PD · 1.4s';
+      }, reduceMotion ? 80 : 900);
+    });
+
+    document.querySelectorAll('[data-copy]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(btn.dataset.copy);
+          const orig = COPY[lang].copy;
+          btn.textContent = COPY[lang].copied;
+          setTimeout(() => { btn.textContent = orig; }, 1600);
+        } catch (_) {}
       });
     });
 
