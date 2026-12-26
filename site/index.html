@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>WattBar · 极简 macOS 充电功率菜单栏工具</title>
-  <meta name="description" content="极简原生 macOS 菜单栏工具：插上线缆，实时显示充电功率与右侧轻提示。纯 Swift / AppKit / IOKit，零依赖开源免费。" />
+  <title>WattBar · 在菜单栏看 Mac 的充电功率</title>
+  <meta name="description" content="插上电源，菜单栏就会显示 Mac 的实时充电功率。换一根线，看看瓦数有没有变。" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link rel="apple-touch-icon" href="./app-icon.png" />
-  <meta property="og:title" content="WattBar · 插上线缆，功率一眼看见" />
-  <meta property="og:description" content="极简原生 macOS 菜单栏充电功率工具。349 KB 纯 Swift 通用二进制，待机时不轮询，支持中英双语。" />
+  <meta property="og:title" content="WattBar · 在菜单栏看 Mac 的充电功率" />
+  <meta property="og:description" content="插上电源，菜单栏就会显示 Mac 的实时充电功率。换一根线，看看瓦数有没有变。" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://tools.xiaosang.cc/wattbar/" />
   <meta property="og:image" content="https://xiaosang.cc/screenshots/wattbar.png" />
@@ -193,8 +193,8 @@
     <section class="hero container">
       <div class="intro">
         <img class="hero-icon" src="./app-icon.png" alt="WattBar icon" width="84" height="84" />
-        <h1 id="hero-title">插上线缆，<br />功率一眼看见。</h1>
-        <p class="hero-sub" data-i18n="heroSub">平时只留一个菜单栏图标。插上电源，实时显示 Mac 的充电功率。</p>
+        <h1 id="hero-title">换了根充电线，<br />到底充得多快？</h1>
+        <p class="hero-sub" data-i18n="heroSub">插上电源，菜单栏就会显示 Mac 的实时充电功率。换一根线，看看瓦数有没有变。</p>
         <div class="hero-cta-wrap">
           <a class="btn-download" href="https://github.com/holynova/wattbar/releases/download/v1.1.0/WattBar-1.1.0-macos-universal.zip" data-umami-event="download-hero">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -245,21 +245,21 @@
               <button type="button" class="menu-item" data-metric="systemInput">
                 <span class="menu-item-left">
                   <span class="menu-check" data-check="systemInput"></span>
-                  <span data-i18n="metricSysShort">整机实时输入</span>
+                  <span data-i18n="metricSysShort">Mac 输入功率</span>
                 </span>
                 <span id="mi-sys">63.4W</span>
               </button>
               <button type="button" class="menu-item" data-metric="batteryNet">
                 <span class="menu-item-left">
                   <span class="menu-check" data-check="batteryNet"></span>
-                  <span data-i18n="metricBattShort">电池净充入</span>
+                  <span data-i18n="metricBattShort">电池充电功率</span>
                 </span>
                 <span id="mi-batt">49.8W</span>
               </button>
               <button type="button" class="menu-item" data-metric="adapterRated">
                 <span class="menu-item-left">
                   <span class="menu-check" data-check="adapterRated"></span>
-                  <span data-i18n="metricRatedShort">适配器协商上限</span>
+                  <span data-i18n="metricRatedShort">充电功率上限</span>
                 </span>
                 <span id="mi-rated">65.0W</span>
               </button>
@@ -278,45 +278,45 @@
           <div class="segmented" role="group" aria-label="Charging scenarios">
             <button type="button" aria-pressed="true" class="seg-btn active" data-scene="pd65">65W USB-C</button>
             <button type="button" aria-pressed="false" class="seg-btn" data-scene="magsafe140">140W MagSafe</button>
-            <button type="button" aria-pressed="false" class="seg-btn" data-scene="full" data-i18n="scFull">已充满</button>
+            <button type="button" aria-pressed="false" class="seg-btn" data-scene="full" data-i18n="scFull">充满了</button>
             <button type="button" aria-pressed="false" class="seg-btn" data-scene="data" data-i18n="scData">数据线</button>
-            <button type="button" aria-pressed="false" class="seg-btn" data-scene="unplug" data-i18n="scUnplug">拔出</button>
+            <button type="button" aria-pressed="false" class="seg-btn" data-scene="unplug" data-i18n="scUnplug">拔掉线</button>
           </div>
         </div>
       </div>
     </section>
 
     <div class="container strip">
-      <div><h3 data-i18n="feature0">待机时不轮询</h3><p data-i18n="detail0">只在电源状态变化时唤醒，拔掉线缆就收起瓦数。</p></div>
-      <div><h3 data-i18n="feature1">三种功率读数</h3><p data-i18n="detail1">切换整机输入、电池净充入和适配器协商上限。</p></div>
-      <div><h3 data-i18n="feature2">右上角轻提示</h3><p data-i18n="detail2">等约 1.4 秒，功率协商稳定后再显示接入提示。</p></div>
+      <div><h3 data-i18n="feature0">只在充电时显示瓦数</h3><p data-i18n="detail0">拔掉电源或充满电后，菜单栏里只留一个小图标。</p></div>
+      <div><h3 data-i18n="feature1">分开看电脑和电池</h3><p data-i18n="detail1">比如 Mac 收到 63.4 瓦，其中 49.8 瓦用来给电池充电。</p></div>
+      <div><h3 data-i18n="feature2">插线时看一眼右上角</h3><p data-i18n="detail2">提示会告诉你接的是哪个口，有没有在充电。</p></div>
     </div>
 
     <section class="bento-section container">
       <div class="bento">
         <div class="panel">
           <div>
-            <h3 data-i18n="bentoMetricsTitle">三种功率读数</h3>
-            <p class="panel-sub" data-i18n="bentoMetricsSub">点击切换状态栏显示的数值。</p>
+            <h3 data-i18n="bentoMetricsTitle">选一个数字放在菜单栏</h3>
+            <p class="panel-sub" data-i18n="bentoMetricsSub">点下面任意一项，看看上方菜单栏的变化。充电功率上限是 Mac 和充电器商定的最大值。</p>
           </div>
           <div class="metric-list">
             <button type="button" class="metric-row selected" data-metric="systemInput">
               <div class="metric-top">
-                <span class="metric-name"><span class="metric-badge"></span><span data-i18n="bmSys">整机实时输入</span></span>
+                <span class="metric-name"><span class="metric-badge"></span><span data-i18n="bmSys">Mac 输入功率</span></span>
                 <span class="metric-val" id="bm-sys-val">63.4W</span>
               </div>
               <div class="metric-bar-track"><div class="metric-bar-fill" id="bm-sys-bar" style="width:97%"></div></div>
             </button>
             <button type="button" class="metric-row" data-metric="batteryNet">
               <div class="metric-top">
-                <span class="metric-name"><span class="metric-badge"></span><span data-i18n="bmBatt">电池净充入</span></span>
+                <span class="metric-name"><span class="metric-badge"></span><span data-i18n="bmBatt">电池充电功率</span></span>
                 <span class="metric-val" id="bm-batt-val">49.8W</span>
               </div>
               <div class="metric-bar-track"><div class="metric-bar-fill" id="bm-batt-bar" style="width:77%"></div></div>
             </button>
             <button type="button" class="metric-row" data-metric="adapterRated">
               <div class="metric-top">
-                <span class="metric-name"><span class="metric-badge"></span><span data-i18n="bmRated">适配器协商上限</span></span>
+                <span class="metric-name"><span class="metric-badge"></span><span data-i18n="bmRated">充电功率上限</span></span>
                 <span class="metric-val" id="bm-rated-val">65.0W</span>
               </div>
               <div class="metric-bar-track"><div class="metric-bar-fill" id="bm-rated-bar" style="width:100%"></div></div>
@@ -326,8 +326,8 @@
 
         <div class="panel">
           <div>
-            <h3 data-i18n="bentoToastTitle">右上角轻提示</h3>
-            <p class="panel-sub" data-i18n="bentoToastSub">约 1.4 秒防抖，等 PD 握手稳定后滑入。</p>
+            <h3 data-i18n="bentoToastTitle">插上电源时的提示</h3>
+            <p class="panel-sub" data-i18n="bentoToastSub">点「重播」试试。等功率稳定后，提示才会出现。不想每次都看到它，可以在菜单里关掉。</p>
           </div>
           <div class="toast-stage">
             <div class="toast-stage-bar">
@@ -339,7 +339,7 @@
               <span id="toast-demo-text">USB-C 1 已接入 · 63.4W</span>
             </div>
             <div class="toast-stage-foot">
-              <span class="toast-timer" id="toast-timer-lbl">PD · 1.4s</span>
+              <span class="toast-timer" id="toast-timer-lbl" data-i18n="timerLabel">约 1.4 秒后</span>
               <button type="button" class="replay-btn" id="replay-toast">
                 <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 101.6-3.9L2.5 5.7"/><path d="M2.5 2.5v3.2h3.2"/></svg>
                 <span data-i18n="replay">重播</span>
@@ -353,20 +353,20 @@
     <section class="specs-section container" aria-label="Specifications">
       <div class="specs-row">
         <div class="spec">
-          <div class="spec-num">349 KB</div>
-          <div class="spec-lbl" data-i18n="sp1">纯 Swift 原生</div>
+          <div class="spec-num">1.2 MB</div>
+          <div class="spec-lbl" data-i18n="sp1">下载大小</div>
         </div>
         <div class="spec">
-          <div class="spec-num">0% CPU</div>
-          <div class="spec-lbl" data-i18n="sp2">待机事件驱动</div>
+          <div class="spec-num" data-i18n="sp2Num">2 秒</div>
+          <div class="spec-lbl" data-i18n="sp2">充电时的更新间隔</div>
         </div>
         <div class="spec">
           <div class="spec-num">macOS 13+</div>
           <div class="spec-lbl" data-i18n="sp3">Apple Silicon &amp; Intel</div>
         </div>
         <div class="spec">
-          <div class="spec-num" data-i18n="sp4Num">中 / EN</div>
-          <div class="spec-lbl" data-i18n="sp4">双语 · 开机自启</div>
+          <div class="spec-num" data-i18n="sp4Num">中文 / 英文</div>
+          <div class="spec-lbl" data-i18n="sp4">支持的语言</div>
         </div>
       </div>
     </section>
@@ -374,8 +374,8 @@
     <section class="container">
       <div class="finale">
         <img class="finale-icon" src="./app-icon.png" alt="WattBar" width="68" height="68" />
-        <h2 data-i18n="finaleTitle">插上就能用。</h2>
-        <p class="finale-sub" data-i18n="finaleSub">开源免费 · 零依赖 · 通用版</p>
+        <h2 data-i18n="finaleTitle">试试手边的充电器</h2>
+        <p class="finale-sub" data-i18n="finaleSub">WattBar 免费开源。Intel 和 Apple 芯片的 Mac 都用同一个安装包。</p>
         <div class="finale-cta-stack">
           <a class="btn-download-light" href="https://github.com/holynova/wattbar/releases/download/v1.1.0/WattBar-1.1.0-macos-universal.zip" data-umami-event="download-finale">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -392,14 +392,14 @@
         </div>
 
         <details class="install-details">
-          <summary><span class="chev">▸</span> <span data-i18n="installToggle">安装提示与本地编译</span></summary>
+          <summary><span class="chev">▸</span> <span data-i18n="installToggle">安装与编译说明</span></summary>
           <div class="install-box">
-            <p data-i18n="installTip">解压后拖入「应用程序」即可。未公证开源应用首次打开请右键 → 打开，或运行：</p>
+            <p data-i18n="installTip">解压后，把 WattBar 拖进「应用程序」。这个版本还没通过 Apple 公证。下面的命令会移除下载文件的隔离标记，请先确认来源可信。</p>
             <div class="code-row">
               <pre><code>xattr -cr /Applications/WattBar.app</code></pre>
               <button type="button" class="copy-btn" data-copy="xattr -cr /Applications/WattBar.app" data-i18n="copy">复制</button>
             </div>
-            <p style="margin-top:12px" data-i18n="buildTip">本地源码编译（仅需 Xcode Command Line Tools）：</p>
+            <p style="margin-top:12px" data-i18n="buildTip">想自己编译？安装 Xcode 命令行工具后，在终端运行下面的命令。</p>
             <div class="code-row">
               <pre><code>git clone https://github.com/holynova/wattbar.git && cd wattbar && ./build.sh</code></pre>
               <button type="button" class="copy-btn" data-copy="git clone https://github.com/holynova/wattbar.git && cd wattbar && ./build.sh" data-i18n="copy">复制</button>
@@ -429,27 +429,29 @@
 
     const COPY = {
       zh: {
-        title: 'WattBar · 极简 macOS 充电功率菜单栏工具',
+        title: "WattBar · 在菜单栏看 Mac 的充电功率",
+        timerLabel: "约 1.4 秒后",
+        sp2Num: "2 秒",
         langBtn: 'EN',
         navDownload: '下载',
-        heroTitle: '插上线缆，<br />功率一眼看见。',
-        heroSub: "平时只留一个菜单栏图标。插上电源，实时显示 Mac 的充电功率。",
-        feature0: "待机时不轮询",
-        detail0: "只在电源状态变化时唤醒，拔掉线缆就收起瓦数。",
-        feature1: "三种功率读数",
-        detail1: "切换整机输入、电池净充入和适配器协商上限。",
-        feature2: "右上角轻提示",
-        detail2: "等约 1.4 秒，功率协商稳定后再显示接入提示。",
+        heroTitle: "换了根充电线，<br />到底充得多快？",
+        heroSub: "插上电源，菜单栏就会显示 Mac 的实时充电功率。换一根线，看看瓦数有没有变。",
+        feature0: "只在充电时显示瓦数",
+        detail0: "拔掉电源或充满电后，菜单栏里只留一个小图标。",
+        feature1: "分开看电脑和电池",
+        detail1: "比如 Mac 收到 63.4 瓦，其中 49.8 瓦用来给电池充电。",
+        feature2: "插线时看一眼右上角",
+        detail2: "提示会告诉你接的是哪个口，有没有在充电。",
         menuFile: '文件',
         menuEdit: '编辑',
         menuView: '显示',
         clock: '周三 11:20',
-        metricSysShort: '整机实时输入',
-        metricBattShort: '电池净充入',
-        metricRatedShort: '适配器协商上限',
-        scFull: '已充满',
-        scData: '数据线',
-        scUnplug: '拔出',
+        metricSysShort: "Mac 输入功率",
+        metricBattShort: "电池充电功率",
+        metricRatedShort: "充电功率上限",
+        scFull: "充满了",
+        scData: "数据线",
+        scUnplug: "拔掉线",
         statesTitle: '平时安静，充电时才出现。',
         stIdle: '未连接',
         stIdleSub: '仅极简图标',
@@ -457,50 +459,52 @@
         stChargeSub: '实时等宽功率',
         stFull: '已充满',
         stFullSub: '收起瓦数',
-        bentoMetricsTitle: '三种功率读数',
-        bentoMetricsSub: '点击切换状态栏显示的数值。',
-        bmSys: '整机实时输入',
-        bmBatt: '电池净充入',
-        bmRated: '适配器协商上限',
-        bentoToastTitle: '右上角轻提示',
-        bentoToastSub: '约 1.4 秒防抖，等 PD 握手稳定后滑入。',
+        bentoMetricsTitle: "选一个数字放在菜单栏",
+        bentoMetricsSub: "点下面任意一项，看看上方菜单栏的变化。充电功率上限是 Mac 和充电器商定的最大值。",
+        bmSys: "Mac 输入功率",
+        bmBatt: "电池充电功率",
+        bmRated: "充电功率上限",
+        bentoToastTitle: "插上电源时的提示",
+        bentoToastSub: "点「重播」试试。等功率稳定后，提示才会出现。不想每次都看到它，可以在菜单里关掉。",
         replay: '重播',
         toastDemoText: 'USB-C 1 已接入 · 63.4W',
-        sp1: '纯 Swift 原生',
-        sp2: '待机事件驱动',
+        sp1: "下载大小",
+        sp2: "充电时的更新间隔",
         sp3: 'Apple Silicon & Intel',
-        sp4Num: '中 / EN',
-        sp4: '双语 · 开机自启',
-        finaleTitle: '插上就能用。',
-        finaleSub: '开源免费 · 零依赖 · 通用版',
+        sp4Num: "中文 / 英文",
+        sp4: "支持的语言",
+        finaleTitle: "试试手边的充电器",
+        finaleSub: "WattBar 免费开源。Intel 和 Apple 芯片的 Mac 都用同一个安装包。",
         finaleBtn: '下载 WattBar v1.1.0',
         linkSource: '查看源码',
-        installToggle: '安装提示与本地编译',
-        installTip: '解压后拖入「应用程序」即可。未公证开源应用首次打开请右键 → 打开，或运行：',
-        buildTip: '本地源码编译（仅需 Xcode Command Line Tools）：',
+        installToggle: "安装与编译说明",
+        installTip: "解压后，把 WattBar 拖进「应用程序」。这个版本还没通过 Apple 公证。下面的命令会移除下载文件的隔离标记，请先确认来源可信。",
+        buildTip: "想自己编译？安装 Xcode 命令行工具后，在终端运行下面的命令。",
         copy: '复制',
         copied: '已复制',
         navPortfolio: '作品集'
       },
       en: {
-        title: 'WattBar · Tiny Native macOS Menu Bar Wattage Monitor',
+        title: "WattBar · Live charging power in your Mac menu bar",
+        timerLabel: "After 1.4 s",
+        sp2Num: "2 seconds",
         langBtn: '中文',
         navDownload: 'Download',
-        heroTitle: 'Plug in.<br />See every watt.',
-        heroSub: "A quiet menu bar icon that shows live wattage when your Mac starts charging.",
-        feature0: "Quiet on battery",
-        detail0: "WattBar listens for power events and hides the reading when you unplug.",
-        feature1: "Three readings",
-        detail1: "Switch between system input, net battery charge and the negotiated limit.",
-        feature2: "A discreet heads-up",
-        detail2: "The plug-in notice waits about 1.4 seconds for the power reading to settle.",
+        heroTitle: "How many watts<br />reach your Mac?",
+        heroSub: "Plug in your charger and check the menu bar. WattBar shows how much power your Mac is actually drawing.",
+        feature0: "Compare chargers",
+        detail0: "Swap a cable or plug into a dock and watch the wattage change.",
+        feature1: "Check the battery",
+        detail1: "See how much power goes into the battery while you work.",
+        feature2: "Know when you’re charging",
+        detail2: "A short notice shows which port you connected and whether your Mac is charging.",
         menuFile: 'File',
         menuEdit: 'Edit',
         menuView: 'View',
         clock: 'Wed 11:20',
-        metricSysShort: 'System Input',
-        metricBattShort: 'Battery Net Charge',
-        metricRatedShort: 'Adapter Rated Power',
+        metricSysShort: "Power into Mac",
+        metricBattShort: "Battery power",
+        metricRatedShort: "Charging limit",
         scFull: 'Full',
         scData: 'Data Cable',
         scUnplug: 'Unplug',
@@ -511,27 +515,27 @@
         stChargeSub: 'Live tabular watts',
         stFull: 'Full',
         stFullSub: 'Watts tucked away',
-        bentoMetricsTitle: 'Three power metrics',
-        bentoMetricsSub: 'Click any row to switch the menu bar readout.',
-        bmSys: 'System Input',
-        bmBatt: 'Battery Net Charge',
-        bmRated: 'Adapter Rated Power',
-        bentoToastTitle: 'Quiet top-right toast',
-        bentoToastSub: 'Waits ~1.4s for PD negotiation, then slides in.',
+        bentoMetricsTitle: "Which number do you want to see?",
+        bentoMetricsSub: "Pick a reading to try it in the menu bar above. The limit is the maximum your Mac and charger agree on.",
+        bmSys: "Power into Mac",
+        bmBatt: "Battery power",
+        bmRated: "Charging limit",
+        bentoToastTitle: "What happens when you plug in?",
+        bentoToastSub: "Press Replay to see the brief notice. You can turn it off in WattBar.",
         replay: 'Replay',
         toastDemoText: 'USB-C 1 Connected · 63.4W',
-        sp1: 'Pure Swift binary',
-        sp2: 'Event-driven idle',
+        sp1: "Download size",
+        sp2: "Between updates while charging",
         sp3: 'Apple Silicon & Intel',
         sp4Num: 'EN / 中',
-        sp4: 'Bilingual · Login item',
-        finaleTitle: 'Ready in seconds.',
-        finaleSub: 'Open source · Free · Universal',
+        sp4: "Languages",
+        finaleTitle: "Try it with your own charger",
+        finaleSub: "Free and open source. The same download works on Intel and Apple silicon Macs.",
         finaleBtn: 'Download WattBar v1.1.0',
         linkSource: 'View Source',
-        installToggle: 'Install note & build from source',
-        installTip: 'Unzip and drag to /Applications. For unsigned open-source builds, right-click → Open or run:',
-        buildTip: 'Build locally (Xcode Command Line Tools only):',
+        installToggle: "Installation and source build",
+        installTip: "Unzip WattBar and drag it to Applications. This build is not notarized. The following command removes the download quarantine flag. Verify the source first.",
+        buildTip: "To build it yourself, install the Xcode Command Line Tools and run the following command.",
         copy: 'Copy',
         copied: 'Copied',
         navPortfolio: 'Portfolio'
@@ -765,10 +769,10 @@
       const lbl = document.getElementById('toast-timer-lbl');
       clearTimeout(replayTimer);
       demo.classList.add('out');
-      lbl.textContent = lang === 'zh' ? '等待 PD 稳定…' : 'Settling PD…';
+      lbl.textContent = lang === 'zh' ? '正在读取功率…' : 'Checking power…';
       replayTimer = setTimeout(() => {
         demo.classList.remove('out');
-        lbl.textContent = 'PD · 1.4s';
+        lbl.textContent = COPY[lang].timerLabel;
       }, reduceMotion ? 80 : 1400);
     });
 
